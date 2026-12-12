@@ -129,7 +129,7 @@ fs::path default_datadir()
             return portable;
     }
     const char* home = boost::nowide::getenv("HOME");
-    return fs::path(home ? home : ".") / "Library" / "Application Support" / SLIC3R_APP_KEY;
+    return fs::path(home ? home : ".") / "Library" / "Application Support" / SLIC3R_DATA_KEY;
 #endif
 }
 
