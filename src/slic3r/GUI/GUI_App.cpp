@@ -1153,6 +1153,10 @@ void GUI_App::post_init()
             }
 
             this->check_new_version_sf();
+            if (wxFileExists(ORCA_DEV_SCRIPT)) {
+                const char* const ask[] = {"/bin/bash", ORCA_DEV_SCRIPT, "ask", nullptr};
+                wxExecute(ask, wxEXEC_ASYNC);
+            }
             if (!cw_showed)
                 this->check_legacy_user_filament_presets(false);
             const auto cloud_provider = get_printer_cloud_provider();
