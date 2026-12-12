@@ -4,6 +4,7 @@
 #include <boost/asio/ip/basic_endpoint.hpp>
 #include <functional>
 #include <boost/asio/io_context.hpp>
+#include <boost/asio/ip/address_v4.hpp>
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/streambuf.hpp>
 #include <iostream>
@@ -141,7 +142,8 @@ private:
         boost::asio::ip::tcp::acceptor     acceptor;
         std::set<std::shared_ptr<session>> sessions;
 
-        IOServer(HttpServer& server) : server(server), acceptor(io_service, {boost::asio::ip::tcp::v4(), server.port}) {}
+        // Loopback only: the login callback comes from a browser on this machine.
+        IOServer(HttpServer& server) : server(server), acceptor(io_service, {boost::asio::ip::address_v4::loopback(), server.port}) {}
 
         void do_accept();
 

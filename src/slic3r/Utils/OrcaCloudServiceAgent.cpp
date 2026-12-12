@@ -12,6 +12,7 @@
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/asio.hpp>
+#include <boost/asio/ip/address_v4.hpp>
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/io_context.hpp>
 #include <boost/beast/core/detail/base64.hpp>
@@ -378,7 +379,7 @@ bool is_port_available(int port)
     boost::system::error_code ec;
 
     tcp::acceptor acceptor(ctx);
-    tcp::endpoint endpoint(tcp::v4(), static_cast<unsigned short>(port));
+    tcp::endpoint endpoint(boost::asio::ip::address_v4::loopback(), static_cast<unsigned short>(port));
 
     acceptor.open(endpoint.protocol(), ec);
     if (ec)

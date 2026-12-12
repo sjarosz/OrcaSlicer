@@ -1457,6 +1457,7 @@ int GUI_App::download_plugin(std::string name, std::string package_name, Install
     BOOST_LOG_TRIVIAL(info) << "[download_plugin]: check the plugin from " << url;
     http_url.timeout_connect(TIMEOUT_CONNECT)
         .timeout_max(TIMEOUT_RESPONSE)
+        .tls_verify(true)
         .header("X-BBL-OS-Type", os_type)
         .on_complete(
         [&download_url](std::string body, unsigned status) {
@@ -1541,7 +1542,9 @@ int GUI_App::download_plugin(std::string name, std::string package_name, Install
     // download
     Slic3r::Http http = Slic3r::Http::get(download_url);
     int reported_percent = 0;
-    http.header("X-BBL-OS-Type", os_type)
+    // The archive holds native code that is loaded into this process.
+    http.tls_verify(true)
+        .header("X-BBL-OS-Type", os_type)
         .on_progress(
         [this, &pro_fn, cancel_fn, &result, &reported_percent, &err_msg](Slic3r::Http::Progress progress, bool& cancel) {
             int percent = 0;
@@ -5328,6 +5331,8 @@ void GUI_App::ShowUserLogin(bool show, const std::string& provider)
         } catch (std::exception &) {
             ;
         }
+        // The callback server only serves the login that just ended.
+        stop_http_server();
     } else {
         if (login_dlg)
             login_dlg->EndModal(wxID_OK);
