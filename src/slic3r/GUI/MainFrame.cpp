@@ -517,12 +517,12 @@ DPIFrame(NULL, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, BORDERLESS_FRAME_
 #endif
 
 #ifdef __APPLE__
-    // Initialize the docker task bar icon.
+    // Provides the Dock menu. No SetIcon(): a picture set at run time replaces the bundle's icon, which macOS draws in
+    // the chosen icon style (clear, tinted, dark).
     switch (wxGetApp().get_app_mode()) {
     default:
     case GUI_App::EAppMode::Editor:
         m_taskbar_icon = std::make_unique<OrcaSlicerTaskBarIcon>(wxTBI_DOCK);
-        m_taskbar_icon->SetIcon(wxIcon(Slic3r::var("OrcaSlicer-mac_256px.ico"), wxBITMAP_TYPE_ICO), "OrcaSlicer");
         break;
     case GUI_App::EAppMode::GCodeViewer:
         break;
