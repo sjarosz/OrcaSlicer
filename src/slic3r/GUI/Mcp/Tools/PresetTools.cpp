@@ -1054,6 +1054,8 @@ json list_presets(const json& args)
             for (const auto& [field, key] : {std::pair{"vendor", "filament_vendor"}, std::pair{"filament_type", "filament_type"}})
                 if (std::string value = first_value(p, key); !value.empty())
                     j[field] = std::move(value);
+            if (!p.filament_id.empty())
+                j["filament_id"] = p.filament_id;
             if (json slots = filament_slots(p.name); !slots.empty())
                 j["filament_slots"] = std::move(slots);
         } else if (vendor != nullptr) {

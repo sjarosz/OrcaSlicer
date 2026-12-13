@@ -167,6 +167,14 @@ json printer_status_reply(const std::optional<Ops::PrinterStatus>& status)
     json nozzles = json::array();
     for (const Ops::Temperature& nozzle : status->nozzles)
         nozzles.push_back(temperature(nozzle));
+    json ams = json::array();
+    for (const Ops::AmsSlot& slot : status->ams)
+        ams.push_back({{"ams", slot.ams},
+                       {"slot", slot.slot},
+                       {"loaded", slot.loaded},
+                       {"type", slot.type.empty() ? json() : json(slot.type)},
+                       {"colour", slot.colour.empty() ? json() : json(slot.colour)},
+                       {"filament_id", slot.filament_id.empty() ? json() : json(slot.filament_id)}});
     return {{"connected", true},
             {"name", status->name},
             {"model", status->model.empty() ? json() : json(status->model)},
@@ -180,6 +188,8 @@ json printer_status_reply(const std::optional<Ops::PrinterStatus>& status)
             {"total_layers", status->total_layers},
             {"file", status->file},
             {"error_code", status->error_code},
+            {"nozzle_diameters", status->nozzle_diameters},
+            {"ams", std::move(ams)},
             {"temperatures",
              {{"nozzles", std::move(nozzles)}, {"bed", temperature(status->bed)}, {"chamber", temperature(status->chamber)}}}};
 }
@@ -407,7 +417,9 @@ void register_printer_tools(CommandCatalog& catalog)
         "Read what the Device tab shows of the printer it is connected to, without sending it anything. Reply: connected; "
         "with a printer, name, model (null where the tab would say Unknown), `printer_type` (the model's id), online, state "
         "(IDLE, PREPARE, RUNNING, PAUSE, FINISH, FAILED...), stage (a number), percent, `remaining_seconds`, layer, "
-        "`total_layers`, file (the job's name), `error_code`, and temperatures: nozzles (one `{current, target}` each), bed and "
+        "`total_layers`, file (the job's name), `error_code`, `nozzle_diameters` (mm, as set on the printer; 0 when unknown), "
+        "ams (a spool slot each: the AMS unit and the slot in it, from 0, loaded, and its type, colour and `filament_id`, null "
+        "while its material is not set), and temperatures: nozzles (one `{current, target}` each), bed and "
         "chamber, null where the tab shows none. With no printer connected the reply is `{\"connected\": false}`, which is no "
         "error. The values are what the printer last reported.",
         object_schema({}), [](const json&, ToolContext& ctx) {

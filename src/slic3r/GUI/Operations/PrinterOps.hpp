@@ -106,6 +106,15 @@ struct Temperature
 };
 
 // What the Device tab's status shows for the connected printer.
+// A spool slot of the printer's AMS, as the printer reports it.
+struct AmsSlot
+{
+    std::string ams, slot;   // the AMS unit's id and the slot's in it, from 0
+    bool        loaded = false;
+    std::string type;        // empty: the slot's material is not set
+    std::string colour;      // #RRGGBB; empty with type
+    std::string filament_id; // the filament_id of its preset
+};
 struct PrinterStatus
 {
     std::string              name;
@@ -121,6 +130,8 @@ struct PrinterStatus
     int                      error_code = 0;
     std::vector<Temperature> nozzles; // one per nozzle
     Temperature              bed, chamber;
+    std::vector<float>       nozzle_diameters; // one per nozzle, as set on the printer; 0: unknown
+    std::vector<AmsSlot>     ams;
 };
 // What `printer` holds for the Device tab, read without publishing anything; none with no printer. The serial number is
 // not in it. UI thread.

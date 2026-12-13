@@ -32,6 +32,8 @@ the UI thread.
 - `message(text, title="OrcaSlicer", buttons="ok", icon="info")` - modal message box; returns the
   clicked button id. `buttons`: `ok`, `ok_cancel`, `yes_no`, `yes_no_cancel`. `icon`: `info`,
   `warning`, `error`, `question`.
+- `open_file(title, extensions)` - the system's open dialog; returns a path, or `None` when cancelled.
+  The path alone grants no access: reading it takes `fs_read`, giving it to an app command none.
 - `create_window(html, title, width, height, on_message=None, on_close=None, style=WINDOW_MODELESS,
   on_submit=None)` - persistent HTML window or modal dialog; returns a `UiWindow` with `id`,
   `post(data)`, `close()`, `is_open()`.
