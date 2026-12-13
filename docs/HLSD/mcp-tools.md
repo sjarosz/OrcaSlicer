@@ -107,6 +107,7 @@ schema's conditional parts as sentences, and says whether other arguments are ac
 | `app_log` | The last lines of the app's log (50 by default), in whole entries, from a level up | `lines`, `level` |
 | `undo`, `redo` | Take back the last change of a history, or put it back, as Edit > Undo and Redo do | `history`: project, design |
 | `app_open_web_page` | Open one of the app's web pages in the default browser | `page`: wiki, youtube, plugin_hub |
+| `app_search_models` | Open the Models tab with a model-sharing site's results | `site`: printables, makerworld, thingiverse, thangs, cults; `words` |
 | `app_check_for_updates` | Check for a newer OrcaSlicer |  |
 | `app_show_config_folder` | Open the configuration folder in the file manager |  |
 | `app_benchmark_3d_scene` | Time the 3D views on a test model: it asks first, then replaces the project as New Project does |  |

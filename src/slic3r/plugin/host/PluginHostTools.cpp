@@ -34,6 +34,7 @@ namespace {
 
 thread_local ToolBridge* tl_bridge      = nullptr;
 thread_local bool        tl_tool_caller = false;
+thread_local bool        tl_tool_thread_starter = false;
 
 std::mutex       g_caller_mutex;
 PluginToolCaller g_plugin_caller;
@@ -133,6 +134,12 @@ bool tool_caller_thread() { return tl_tool_caller; }
 ScopedToolCallerThread::ScopedToolCallerThread() : m_previous(tl_tool_caller) { tl_tool_caller = true; }
 
 ScopedToolCallerThread::~ScopedToolCallerThread() { tl_tool_caller = m_previous; }
+
+bool tool_thread_starter() { return tl_tool_thread_starter; }
+
+ScopedToolThreadStarter::ScopedToolThreadStarter() : m_previous(tl_tool_thread_starter) { tl_tool_thread_starter = true; }
+
+ScopedToolThreadStarter::~ScopedToolThreadStarter() { tl_tool_thread_starter = m_previous; }
 
 ScopedToolBridge::ScopedToolBridge(ToolBridge& bridge) : m_previous(tl_bridge) { tl_bridge = &bridge; }
 
