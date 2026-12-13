@@ -284,7 +284,7 @@ with the same preference. `filament_sync_ams` refuses a printer of another model
 | `print_start` | Open the dialog the Print button's Print plate, or Print all, opens for the selected printer | `plates`: an index, `"current"`, `"all"` |
 | `printer_send` | Open the dialog the Print button's Send opens: a Bambu printer's storage dialog, or the print host's upload dialog | `plates` |
 | `printer_test_host` | Ask the printer's print host whether it answers, as the connection dialog's Test button does |  |
-| `printer_status` | What the Device tab shows of the printer it is connected to: state, progress, layers, the file, temperatures |  |
+| `printer_status` | What the Device tab shows of the printer it is connected to: state, progress, layers, the file, temperatures, the nozzle sizes set on it and its AMS slots |  |
 | `print_pause` | Pause that printer's print, as the Device tab's Pause does |  |
 | `print_resume` | Resume its paused print, as the tab's Resume does |  |
 | `print_stop` | Stop its print, as the tab's Stop does, without the tab's question |  |

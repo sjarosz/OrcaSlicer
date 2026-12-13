@@ -8,6 +8,7 @@
 #include "slic3r/GUI/DeviceCore/DevConfigUtil.h"
 #include "slic3r/GUI/DeviceCore/DevDefs.h"
 #include "slic3r/GUI/DeviceCore/DevExtruderSystem.h"
+#include "slic3r/GUI/DeviceCore/DevFilaSystem.h"
 #include "slic3r/GUI/DeviceCore/DevManager.h"
 #include "slic3r/GUI/DeviceManager.hpp"
 #include "slic3r/GUI/Event.hpp"
@@ -31,6 +32,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <wx/app.h>
@@ -254,8 +256,24 @@ std::optional<PrinterStatus> printer_status(MachineObject* printer)
     // The Device tab's temperature fields: a nozzle per extruder, the bed, and the chamber's current temperature on the
     // X1 series and its target where the printer lets it be set, blank otherwise.
     if (const DevExtderSystem* extruders = printer->GetExtderSystem())
-        for (int id = 0; id < extruders->GetTotalExtderCount(); ++id)
+        for (int id = 0; id < extruders->GetTotalExtderCount(); ++id) {
             status.nozzles.push_back({float(extruders->GetNozzleTempCurrent(id)), float(extruders->GetNozzleTempTarget(id))});
+            status.nozzle_diameters.push_back(extruders->GetNozzleDiameter(id));
+        }
+    if (const auto filaments = printer->GetFilaSystem())
+        for (const auto& [ams_id, ams] : filaments->GetAmsList())
+            for (const auto& [slot_id, tray] : ams->GetTrays()) {
+                AmsSlot slot;
+                slot.ams    = ams_id;
+                slot.slot   = slot_id;
+                slot.loaded = tray->is_exists;
+                if (tray->is_exists && tray->is_tray_info_ready()) {
+                    slot.type        = tray->get_filament_type();
+                    slot.colour      = "#" + tray->color.substr(0, 6);
+                    slot.filament_id = tray->setting_id;
+                }
+                status.ams.push_back(std::move(slot));
+            }
     if (DevBed* bed = printer->GetBed())
         status.bed = {bed->GetBedTemp(), bed->GetBedTempTarget()};
     if (printer->get_printer_series() == PrinterSeries::SERIES_X1)

@@ -22,6 +22,7 @@
 
 #include <nlohmann/json.hpp>
 #include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
 
 #include <boost/log/trivial.hpp>
 
@@ -29,6 +30,9 @@
 #include <string>
 #include <wx/app.h>
 #include <wx/defs.h>
+#include <wx/filedlg.h>
+#include <wx/filefn.h>
+#include <wx/string.h>
 #include <wx/thread.h>
 #include <wx/timer.h>
 #include <wx/toplevel.h>
@@ -436,6 +440,31 @@ std::string ui_message(const std::string& text, const std::string& title,
     });
 }
 
+// orca.host.ui.open_file
+std::optional<std::string> ui_open_file(const std::string& title, const std::vector<std::string>& extensions)
+{
+    const std::shared_ptr<PythonRunScope> run = owning_run();
+    wxString                              types;
+    for (const std::string& extension : extensions) {
+        const wxString name = wxString::FromUTF8(extension);
+        types += (types.empty() ? "*." : ";*.") + name;
+#ifdef __linux__ // its dialog matches case
+        types += ";*." + name.Upper();
+#endif
+    }
+    if (types.empty())
+        types = wxFileSelectorDefaultWildcardStr;
+    return run_on_ui_blocking([&]() -> std::optional<std::string> {
+        ensure_ui_open(run);
+        wxFileDialog dlg(GUI::wxGetApp().GetTopWindow(), wxString::FromUTF8(title),
+                         wxString::FromUTF8(GUI::wxGetApp().app_config->get_last_dir()), wxEmptyString, types + "|" + types,
+                         wxFD_OPEN | wxFD_FILE_MUST_EXIST);
+        if (dlg.ShowModal() != wxID_OK)
+            return std::nullopt;
+        return std::string(dlg.GetPath().ToUTF8());
+    });
+}
+
 // --------------------------------------------------------------------------
 constexpr long WINDOW_MODELESS  = 0L;
 constexpr long WINDOW_MODAL     = 1L << 0;
@@ -777,6 +806,11 @@ void PluginHostUi::RegisterBindings(pybind11::module_& host)
            "Show a native modal message box; returns the clicked button id "
            "(\"ok\"/\"cancel\"/\"yes\"/\"no\"). buttons: \"ok\"|\"ok_cancel\"|\"yes_no\"|\"yes_no_cancel\"; "
            "icon: \"info\"|\"warning\"|\"error\"|\"question\".");
+
+    ui.def("open_file", &ui_open_file, py::arg("title"), py::arg("extensions"),
+           "Let the person choose a file to open, in the system's dialog; returns its path, or None if they cancel. "
+           "extensions: the types offered, such as [\"stl\", \"3mf\"]. The path alone grants no access: reading the file "
+           "takes an fs_read permission, and giving its path to an app command takes none.");
 
     ui.attr("PD_APP_MODAL")      = py::int_(wxPD_APP_MODAL);
     ui.attr("PD_AUTO_HIDE")      = py::int_(wxPD_AUTO_HIDE);

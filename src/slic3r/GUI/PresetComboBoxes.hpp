@@ -94,8 +94,8 @@ public:
     // (the internal preset name, or the printer model for a system printer preset). Names are
     // compared with the modified-dirty suffix removed, i.e. exactly what the dropdown shows, so this
     // respects the combo's real selectable model (visibility, show-incompatible state, and for a
-    // filament slot combo that slot's compatibility). A name two distinct items carry is reported
-    // ambiguous instead of being resolved by position. Used by scripts and automation.
+    // filament slot combo that slot's compatibility). An item that stores the name wins; a label two
+    // distinct items show is reported ambiguous instead of being resolved by position. Used by scripts and automation.
     NameMatch find_by_name(const std::string& requested);
     // The item a pick of `preset_name` selects (row_for_preset()), or -1. `preset_name` is a name as
     // find_by_name() resolves one (internal_name): a preset's name, or the label of a row that stores

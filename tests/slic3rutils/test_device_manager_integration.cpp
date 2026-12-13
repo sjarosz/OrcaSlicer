@@ -660,6 +660,8 @@ TEST_CASE("The printer's status is read from the machine, publishes nothing and 
     CHECK(reply.at("total_layers") == 100);
     CHECK(reply.at("file") == "cube");
     CHECK(reply.at("error_code") == 0);
+    CHECK(reply.at("nozzle_diameters").size() == reply.at("temperatures").at("nozzles").size());
+    CHECK(reply.at("ams") == json::array());
     CHECK(reply.at("temperatures").at("nozzles").is_array());
     CHECK(reply.at("temperatures").contains("bed"));
     CHECK(reply.at("temperatures").contains("chamber"));

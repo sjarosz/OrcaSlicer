@@ -217,11 +217,14 @@ PresetComboBox::NameMatch PresetComboBox::find_by_name(const std::string& reques
         const wxString    alias      = GetItemAlias(item);
         const std::string alias_name = alias.empty() ? std::string() : Preset::remove_suffix_modified(alias.ToUTF8().data());
         const std::string label_name = Preset::remove_suffix_modified(GetString(item).ToUTF8().data());
-        if ((alias_name.empty() || alias_name != want) && label_name != want)
+        // The preset of that very name, before the rows that only show it: an AMS spool's row has its preset's label.
+        if (!alias_name.empty() && alias_name == want)
+            return {item, false, alias_name};
+        if (label_name != want || match.ambiguous)
             continue;
         if (match.item >= 0 && match.item != item) {
             match.ambiguous = true;
-            return match;
+            continue;
         }
         match.item          = item;
         match.internal_name = alias_name.empty() ? label_name : alias_name;
