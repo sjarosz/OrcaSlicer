@@ -5,7 +5,7 @@
 # name = "Create and Print"
 # description = "One tab from a file, a shared model or a photo to a Bambu Lab P1S: choose the print head, the resolution and the AMS colors."
 # author = "Steven Jarosz"
-# version = "0.2.1"
+# version = "0.2.2"
 # ///
 """The Print tab: everything from a model to the Print window, for one Bambu Lab P1S.
 
@@ -242,7 +242,7 @@ class PrintPage(orca.pages.PagesPluginCapabilityBase):
             if self.running:
                 self.running.kill()
             return
-        if do not in ("start", "refresh", "link", "open", "create", "revise", "plate", "ready", "layers", "print", "plates", "key", "find", "take", "site"):
+        if do not in ("start", "refresh", "link", "connect", "open", "create", "revise", "plate", "ready", "layers", "print", "plates", "key", "find", "take", "site"):
             return
         self.jobs.put((do, data))
         if self.worker is None or not self.worker.is_alive():
@@ -527,6 +527,9 @@ class PrintPage(orca.pages.PagesPluginCapabilityBase):
                 # The file's own printer settings against the app's. The person's were dropped with their consent in load().
                 if "UnsavedChangesDialog" in dialogs[-1]["class"]:
                     command("dialog_answer", {"button": "Discard"})
+                # Whether to switch to the connected printer, which load() does itself.
+                elif "TipsDialog" in dialogs[-1]["class"]:
+                    command("dialog_answer", {"button": "No"})
                 time.sleep(1)
             if reply.get("job"):
                 return command("app_wait", {"for": "job", "job": reply["job"], "timeout_s": 50})
@@ -540,11 +543,15 @@ class PrintPage(orca.pages.PagesPluginCapabilityBase):
                                     "Print", "yes_no", "question") != "yes":
                 raise Problem("Nothing was changed.")
         self.say("Placing it on the plate…")
+        linked = self.printer()[0]
         command("project_new", {"discard_changes": True, "preset_changes": "discard"})
         if project and path.lower().endswith((".3mf", ".gcode")):
             self.settle(command("project_open", {"path": path, "discard_changes": True, "silent": True}))
         else:
             self.settle(command("project_import", {"paths": [path]}))
+        # A project brings the printer preset it was saved with, and the app drops the printer for one without the plugin.
+        if linked and self.agent() != AGENT:
+            self.do_connect({})
         self.do_refresh(None)
         self.back()
         now = self.on_plate()
@@ -571,13 +578,41 @@ class PrintPage(orca.pages.PagesPluginCapabilityBase):
 
     # -- ready to print
 
-    def select_printer(self, head):
+    def do_connect(self, data):
+        """The app connects when a printer preset that uses the P1S LAN plugin is selected, so this selects it. One that
+        is selected already lost its printer, and has to be left first. The presets' unsaved changes are kept."""
+        listed = command("preset_list", {"type": "printer", "limit": 500})["items"]
+        current = next((p for p in listed if p.get("selected")), {})
+        ours = current.get("printer_model") == PRINTER and current.get("nozzle") in QUALITY
+        head = current["nozzle"] if ours else data.get("head") if data.get("head") in QUALITY else "0.4"
+        self.say("Connecting to the printer…")
+        if ours and self.agent() == AGENT:
+            command("preset_select", {"type": "printer", "name": f"{PRINTER} {head} nozzle", "preset_changes": "transfer"})
+        self.select_printer(head, "transfer")
+        for _ in range(25):
+            if self.stopped:
+                raise Problem("Stopped.")
+            try:
+                if self.printer()[0]:
+                    break
+            except orca.host.tools.ToolError:
+                pass  # the app's own message that it could not connect is open
+            time.sleep(1)
+        else:
+            self.post_message({"link": False})
+            raise Problem("The printer did not answer. Check that it is on and on your network, then press Connect again.")
+        self.do_refresh(None)
+
+    def agent(self):
+        return command("settings_get", {"type": "printer", "keys": ["printer_agent"]})["items"][0]["value"]
+
+    def select_printer(self, head, changes="discard"):
         """Selects the P1S preset with this nozzle that prints over the LAN, and makes one if there is none."""
         mine = [p for p in command("preset_list", {"type": "printer", "source": "user"})["items"]
                 if p.get("printer_model") == PRINTER and p.get("nozzle") == head]
         for p in sorted(mine, key=lambda p: (not p.get("selected"), "LAN" not in p["name"])):
-            command("preset_select", {"type": "printer", "name": p["name"], "preset_changes": "discard"})
-            if command("settings_get", {"type": "printer", "keys": ["printer_agent"]})["items"][0]["value"] == AGENT:
+            command("preset_select", {"type": "printer", "name": p["name"], "preset_changes": changes})
+            if self.agent() == AGENT:
                 return
         name = f"{PRINTER} {head} nozzle - LAN PRINT"
         if any(p["name"] == name for p in mine):
@@ -587,7 +622,7 @@ class PrintPage(orca.pages.PagesPluginCapabilityBase):
             json.dump({"from": "User", "inherits": f"{PRINTER} {head} nozzle", "name": name, "printer_settings_id": name,
                        "printer_agent": AGENT, "version": "2.5.3.0"}, f)
         command("preset_import", {"path": path, "on_conflict": "skip"})
-        command("preset_select", {"type": "printer", "name": name, "preset_changes": "discard"})
+        command("preset_select", {"type": "printer", "name": name, "preset_changes": changes})
 
     def spool_preset(self, spool, head):
         """The app's preset for a spool on the selected printer: its own, else the Generic one of its material."""
@@ -612,7 +647,7 @@ class PrintPage(orca.pages.PagesPluginCapabilityBase):
             raise Problem("There is no model on the plate.")
         link, _, spools = self.printer()
         if not link:
-            raise Problem("The printer isn't connected, so its spools can't be read. Connect it in the Device tab, then try again.")
+            raise Problem("The printer isn't connected, so its spools can't be read. Press Connect, then try again.")
         if not spools:
             raise Problem("The printer reports no AMS spools. Check the AMS in the Device tab, then try again.")
         chosen = {}
@@ -764,7 +799,7 @@ button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid #009
 .thing{text-align:left;padding:8px}.thing img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;background:#8883}
 summary{cursor:pointer;margin-top:14px}[hidden]{display:none!important}@media(max-width:860px){main{grid-template-columns:1fr}}
 </style></head><body>
-<div id="bar"><h1>Print</h1><div id="status" role="status"></div><span id="link" role="status">Checking printer…</span><button id="stop" hidden>Stop</button></div>
+<div id="bar"><h1>Print</h1><div id="status" role="status"></div><span id="link" role="status">Checking printer…</span><button id="connect" hidden>Connect</button><button id="stop" hidden>Stop</button></div>
 <main>
 <section><h2>1. Choose what to print</h2>
  <div class="pick" id="from"><button data-v="file"><b>File</b><span>from this Mac</span></button><button data-v="find"><b>Shared model</b><span>search the web</span></button><button data-v="photo"><b>Photo</b><span>make it with Claude</span></button></div>
@@ -824,7 +859,7 @@ function draw(){
  const wrong=now.fitted&&head&&now.fitted!=head;$("headnote").hidden=!wrong;
  if(wrong)$("headnote").textContent="The printer is set to its "+now.fitted+" mm head. Fit the "+head+" mm head, then choose it in the Device tab under Printer Parts. You can get the print ready before that.";
  $("colors").replaceChildren(...now.slots.map((c,i)=>{const r=el("div","color"),box=el("div","spools");box.append(...now.spools.map(s=>spool(s,use[c.n]==s.n,()=>{use[c.n]=mine[c.n]=s.n;stale()})));r.append(dot(c.color),el("span","","Color "+(i+1)),box);return r}));
- if(!now.spools.length)$("colors").replaceChildren(el("p","note",now.link?"The printer reports no AMS spools. Check the AMS in the Device tab.":"Connect the printer in the Device tab to see its spools."));else if(!now.slots.length)$("colors").replaceChildren(el("p","small","Your model's colors appear here, each matched to the closest spool."));
+ if(!now.spools.length)$("colors").replaceChildren(el("p","note",now.link?"The printer reports no AMS spools. Check the AMS in the Device tab.":"Press Connect at the top to see the printer's spools."));else if(!now.slots.length)$("colors").replaceChildren(el("p","small","Your model's colors appear here, each matched to the closest spool."));
  $("may").replaceChildren(...now.spools.map(s=>spool(s,(may||ok.map(x=>x.n)).includes(s.n),()=>{const m=new Set(may||ok.map(x=>x.n));m.has(s.n)?m.delete(s.n):m.add(s.n);may=[...m];draw()})));
  $("platenow").textContent="Build plate: "+$("bed").selectedOptions[0].textContent+". Supports: "+$("supports").selectedOptions[0].textContent.toLowerCase()+".";
  $("prepare").hidden=sliced||!!now.sliced;$("done").hidden=!(sliced||now.sliced);$("picture").hidden=!sliced||!$("picture").getAttribute("src");
@@ -835,7 +870,7 @@ function draw(){
 // The light: green or red for a fresh answer, gray when there is none.
 let heard=0;
 function light(on){heard=on==null?0:Date.now();const l=$("link"),text=on==null?"Checking printer…":on?"Printer connected":"Printer not connected";
- l.className=on==null?"":on?"on":"off";if(l.textContent!=text)l.textContent=text}
+ $("connect").hidden=on!==false;l.className=on==null?"":on?"on":"off";if(l.textContent!=text)l.textContent=text}
 setInterval(()=>{if(heard&&Date.now()-heard>20000)light(null);if(!document.hidden&&!busy)send("link")},4000);
 function show(m){light(m.link);const was=JSON.stringify([now.names,now.slots.map(s=>s.n),now.plate,now.size]);now=m;if(!head)head=m.fitted=="0.2"?"0.2":"0.4";
  const ok=now.spools.filter(usable),same=was==JSON.stringify([now.names,now.slots.map(s=>s.n),now.plate,now.size]);
@@ -858,7 +893,7 @@ $("photofile").onchange=e=>load(e.target.files[0]);addEventListener("dragover",e
 $("create").onclick=()=>{const ok=now.spools.filter(usable);send("create",{photo,words:$("words").value,kind:$("kind").value,size:$("size").value,head,filaments:ok.filter(s=>!may||may.includes(s.n)).map(s=>({n:s.n,type:s.type,color:s.color}))})};
 $("revise").onclick=()=>send("revise",{words:$("change").value});$("plate").onclick=()=>send("plate");
 $("picture").onload=()=>$("print").scrollIntoView({block:"end"});$("ready").onclick=()=>send("ready",{head,quality,bed:$("bed").value,supports:$("supports").value,spools:use});$("print").onclick=()=>send("print");$("layers").onclick=()=>send("layers");
-$("stop").onclick=()=>{status("Stopping…");send("cancel")};
+$("connect").onclick=()=>send("connect",{head});$("stop").onclick=()=>{status("Stopping…");send("cancel")};
 $("savekey").onclick=()=>{send("key",{key:$("key").value});$("key").value=""};$("changekey").onclick=()=>{hasKey=false;$("keyrow").dataset.ask=1;draw()};
 $("tv").onclick=()=>{if(hasKey)send("find",{words:$("words2").value});else{$("keyrow").dataset.ask=1;draw();$("key").focus()}};
 all("[data-site]",b=>b.onclick=()=>send("site",{site:b.dataset.site,words:$("words2").value}));
