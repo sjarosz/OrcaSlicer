@@ -533,6 +533,57 @@
   {
    "actions": [
     {
+     "args": {
+      "site": "printables"
+     },
+     "description": "Open the Models tab.",
+     "group": "File",
+     "icon": "",
+     "key": "search_models",
+     "title": "Search Shared Models"
+    }
+   ],
+   "completion": "immediate",
+   "description": "Open the Models tab with a model-sharing site's results for the words, or its front page without words. A person picks a model there, and the site's link for opening it in a slicer imports it into Prepare.",
+   "destructive": false,
+   "group": "The app",
+   "guard": "mutate",
+   "has_own_action": false,
+   "idempotent": false,
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "site": {
+      "description": "The site.",
+      "enum": [
+       "printables",
+       "makerworld",
+       "thingiverse",
+       "thangs",
+       "cults"
+      ],
+      "type": "string"
+     },
+     "words": {
+      "description": "What to search for.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "site"
+    ],
+    "type": "object"
+   },
+   "key": "app_search_models",
+   "listed": true,
+   "open_world": true,
+   "operations": [],
+   "read_only": false,
+   "title": "Search shared models"
+  },
+  {
+   "actions": [
+    {
      "args": {},
      "description": "Check for a newer OrcaSlicer.",
      "group": "Help",
@@ -6861,7 +6912,7 @@
   },
   {
    "completion": "immediate",
-   "description": "Read what the Device tab shows of the printer it is connected to, without sending it anything. Reply: connected; with a printer, name, model (null where the tab would say Unknown), `printer_type` (the model's id), online, state (IDLE, PREPARE, RUNNING, PAUSE, FINISH, FAILED...), stage (a number), percent, `remaining_seconds`, layer, `total_layers`, file (the job's name), `error_code`, and temperatures: nozzles (one `{current, target}` each), bed and chamber, null where the tab shows none. With no printer connected the reply is `{\"connected\": false}`, which is no error. The values are what the printer last reported.",
+   "description": "Read what the Device tab shows of the printer it is connected to, without sending it anything. Reply: connected; with a printer, name, model (null where the tab would say Unknown), `printer_type` (the model's id), online, state (IDLE, PREPARE, RUNNING, PAUSE, FINISH, FAILED...), stage (a number), percent, `remaining_seconds`, layer, `total_layers`, file (the job's name), `error_code`, `nozzle_diameters` (mm, as set on the printer; 0 when unknown), ams (a spool slot each: the AMS unit and the slot in it, from 0, loaded, and its type, colour and `filament_id`, null while its material is not set), and temperatures: nozzles (one `{current, target}` each), bed and chamber, null where the tab shows none. With no printer connected the reply is `{\"connected\": false}`, which is no error. The values are what the printer last reported.",
    "destructive": false,
    "examples": [
     {

@@ -481,6 +481,7 @@ How the server sees and drives the GUI is in mcp-server.md, GUI automation. What
 | `undo`, `redo` | `history` | project, design; left out, the Design tab's while it is shown, else the project's |
 | `app_wait` | `for` | ready, idle, dialog, no_dialog, job |
 | `app_open_web_page` | `page` | wiki, youtube, plugin_hub |
+| `app_search_models` | `site` | printables, makerworld, thingiverse, thangs, cults |
 | `project_export` | `format` | gcode, sliced_3mf, 3mf, stl, drc, toolpaths_obj; left out, the path's extension says which |
 | `object_add_primitive`, `part_add` | `shape` | cube, cylinder, sphere, cone, disc, torus |
 | `object_add_handy_model` | `model` | orca_cube, orcasliced_combo, orca_badge, orca_tolerance_test, 3dbenchy, cali_cat, autodesk_fdm_test, voron_cube, stanford_bunny, orca_string_hell |
@@ -757,6 +758,7 @@ under the command's key (`undo`, `redo`, `plate_add`, `plate_delete`, `plate_dup
 | `undo` | Undo `{}` |
 | `redo` | Redo `{}` |
 | `app_open_web_page` | Open Wiki `{"page": "wiki"}`; Open YouTube Channel `{"page": "youtube"}`; Install Plugin `{"page": "plugin_hub"}` |
+| `app_search_models` | Search Shared Models `{"site": "printables"}` |
 | `app_check_for_updates` | Check for Updates `{}` |
 | `app_show_config_folder` | Show Configuration Folder `{}` |
 | `app_benchmark_3d_scene` | Benchmark 3D Scene `{}` |
@@ -887,8 +889,8 @@ set as it is):
   is `dialog_auto_answer`.
 - **destructive**, 3: `preset_delete` and `plugin_uninstall`, whose every call removes what a person made,
   with no undo, and `print_stop`, which ends a print with no question.
-- **open_world**, 21, which can reach a printer, the cloud account or the network: `tool_call`, `action_run`,
-  `replay_run` and `script_run` through what they run; `app_open_web_page`, `app_check_for_updates`,
+- **open_world**, 22, which can reach a printer, the cloud account or the network: `tool_call`, `action_run`,
+  `replay_run` and `script_run` through what they run; `app_open_web_page`, `app_search_models`, `app_check_for_updates`,
   `preset_save`, `preset_delete`, `preset_sync`, `filament_sync_ams`, `print_start`, `printer_send`,
   `printer_test_host`, `print_pause`, `print_resume`, `print_stop`, `plugin_enable`, `plugin_reload`,
   `plugin_uninstall`, `plugin_refresh` and `webview_run_javascript`. `printer_status` reads what the app holds and
