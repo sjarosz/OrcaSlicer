@@ -3,9 +3,9 @@
 
 #define SLIC3R_APP_NAME "@SLIC3R_APP_NAME@"
 #define SLIC3R_APP_KEY "@SLIC3R_APP_KEY@"
-// local/dev: own settings folder and keychain entry, apart from an installed OrcaSlicer
+// OrcaSlicer-JRSZ-DEV: own settings folder and keychain entry, apart from an installed OrcaSlicer
 #define SLIC3R_DATA_KEY SLIC3R_APP_KEY "-dev"
-// local/dev: looks for new commits at launch and offers to update
+// OrcaSlicer-JRSZ-DEV: looks for new commits at launch and offers to update
 #define ORCA_DEV_SCRIPT "@CMAKE_SOURCE_DIR@/scripts/dev/orca_dev.sh"
 #define SLIC3R_VERSION "@SLIC3R_VERSION@"
 #define SoftFever_VERSION "@SoftFever_VERSION@"

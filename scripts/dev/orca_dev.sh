@@ -1,9 +1,9 @@
 #!/bin/bash
-# Keeps "OrcaSlicer Dev" (branch local/dev) in step with the official project and with the fork.
+# Keeps "OrcaSlicer - JRSZ - DEV" (branch OrcaSlicer-JRSZ-DEV) in step with the official project and with the fork.
 #
 #   orca_dev.sh status    what is new upstream and on the fork, and whether it merges cleanly
 #   orca_dev.sh sync      merge everything that merges cleanly into the local branches
-#   orca_dev.sh build     build local/dev and install ~/Applications/OrcaSlicer Dev.app
+#   orca_dev.sh build     build OrcaSlicer-JRSZ-DEV and install ~/Applications/OrcaSlicer - JRSZ - DEV.app
 #   orca_dev.sh update    sync, then build
 #   orca_dev.sh ask       what the app runs at launch: asks only when something is new
 #
@@ -13,8 +13,8 @@ export PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export GIT_TERMINAL_PROMPT=0
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 1
-DEV=local/dev
-APP="$HOME/Applications/OrcaSlicer Dev.app"
+DEV=OrcaSlicer-JRSZ-DEV
+APP="$HOME/Applications/OrcaSlicer - JRSZ - DEV.app"
 STATE="$ROOT/build/.orca_dev"
 STAMP="Contents/Resources/orca_dev_commit"
 mkdir -p "$STATE"
@@ -31,7 +31,7 @@ features() { git for-each-ref --format='%(refname:short)' refs/heads/feat refs/h
 has() { git rev-parse -q --verify "$1^{commit}" >/dev/null; }
 contains() { git merge-base --is-ancestor "$2" "$1"; }    # does $1 already hold $2
 
-# everything local/dev is meant to contain
+# everything OrcaSlicer-JRSZ-DEV is meant to contain
 sources() {
     echo upstream/main
     has origin/main && echo origin/main
@@ -61,7 +61,7 @@ status() {
     local s n base
     base=$(built)
     n=$(git rev-list --count --no-merges upstream/main "^$base")
-    say "Official OrcaSlicer: $n new commit(s) since your Dev app was built"
+    say "Official OrcaSlicer: $n new commit(s) since your app was built"
     git log --no-merges --format='      %s' upstream/main "^$base" | head -8
     if has origin/main; then
         n=$(git rev-list --count "origin/main..upstream/main")
@@ -122,14 +122,14 @@ build() {
         ./build_release_macos.sh -d -x -a arm64 >"$STATE/deps.log" 2>&1 || die "dependencies failed, see $STATE/deps.log; your current app is unchanged"
         echo "$deps" >"$STATE/deps_tree"
     fi
-    say "Building OrcaSlicer Dev... (log: $log)"
+    say "Building OrcaSlicer - JRSZ - DEV... (log: $log)"
     ./build_release_macos.sh -s -x -a arm64 >"$log" 2>&1 || { tail -25 "$log"; die "build failed; your current app is unchanged"; }
     out="build/arm64/OrcaSlicer/OrcaSlicer.app"
     [ -x "$out/Contents/MacOS/OrcaSlicer" ] || die "no app came out of the build"
     echo "$commit" >"$out/$STAMP"
     codesign --force --sign - "$out" || die "signing failed; your current app is unchanged"
     if running; then
-        say "The update is ready. Quit OrcaSlicer Dev when it suits you; it is swapped in and reopened then."
+        say "The update is ready. Quit OrcaSlicer - JRSZ - DEV when it suits you; it is swapped in and reopened then."
         while running; do sleep 2; done
     fi
     mkdir -p "$HOME/Applications"
@@ -147,7 +147,7 @@ ask() {
     local answer
     answer=$(osascript - "$(status)" <<'A'
 on run argv
-    set r to display dialog "Updates are available for OrcaSlicer Dev." & return & return & (item 1 of argv) & return & return & "Update merges what fits cleanly and rebuilds in a Terminal window. You can keep working meanwhile." with title "OrcaSlicer Dev" buttons {"Not This Week", "Later", "Update"} default button "Update" cancel button "Later"
+    set r to display dialog "Updates are available for OrcaSlicer - JRSZ - DEV." & return & return & (item 1 of argv) & return & return & "Update merges what fits cleanly and rebuilds in a Terminal window. You can keep working meanwhile." with title "OrcaSlicer - JRSZ - DEV" buttons {"Not This Week", "Later", "Update"} default button "Update" cancel button "Later"
     return button returned of r
 end run
 A
