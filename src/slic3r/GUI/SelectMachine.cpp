@@ -8,6 +8,8 @@
 #include "GUI.hpp"
 #include "GUI_App.hpp"
 #include "GUI_Preview.hpp"
+#include "slic3r/Utils/ColorSpaceConvert.hpp"
+#include "format.hpp"
 #include "MainFrame.hpp"
 #include "Widgets/ProgressDialog.hpp"
 #include "Widgets/RoundedRectangle.hpp"
@@ -2719,6 +2721,17 @@ void SelectMachineDialog::show_errors(wxString &info)
     confirm_dlg.on_show();
 }
 
+// Whether a filament and the spool it is matched to are different colours rather than shades of one: CIEDE2000 over
+// 20, where white and grey are 28 apart and two common greys 16. calc_color_distance() ranks colours only: it gives
+// RGB2Lab() 0-255 values where it takes 0-1, so its distances can't be held against a limit.
+static bool is_different_color(const wxColour& a, const wxColour& b)
+{
+    float lab[2][3];
+    RGB2Lab(a.Red() / 255.f, a.Green() / 255.f, a.Blue() / 255.f, &lab[0][0], &lab[0][1], &lab[0][2]);
+    RGB2Lab(b.Red() / 255.f, b.Green() / 255.f, b.Blue() / 255.f, &lab[1][0], &lab[1][1], &lab[1][2]);
+    return DeltaE00(lab[0][0], lab[0][1], lab[0][2], lab[1][0], lab[1][1], lab[1][2]) > 20.f;
+}
+
 void SelectMachineDialog::on_ok_btn(wxCommandEvent &event)
 {
     bool has_slice_warnings = false;
@@ -2895,6 +2908,29 @@ void SelectMachineDialog::on_ok_btn(wxCommandEvent &event)
                 }
             }
         }
+    }
+
+    // A colour matched to a clearly different spool, or to one whose material isn't set, spoils the print
+    // without any sign of it: the mapping takes whatever slot is left. External spools carry no reliable colour.
+    for (const FilamentInfo& mapped : m_ams_mapping_result) {
+        if (mapped.ams_id.empty() || mapped.slot_id.empty() || mapped.ams_id == VIRTUAL_AMS_MAIN_ID_STR || mapped.ams_id == VIRTUAL_AMS_DEPUTY_ID_STR)
+            continue;
+        const auto wanted = std::find_if(m_filaments.begin(), m_filaments.end(), [&mapped](const FilamentInfo& f) { return f.id == mapped.id; });
+        if (wanted == m_filaments.end())
+            continue;
+        const DevAmsTray tray = obj_->get_tray(mapped.ams_id, mapped.slot_id);
+        if (!tray.is_tray_info_ready()) {
+            confirm_text.push_back(ConfirmBeforeSendInfo(format_wxstr(
+                _L("Filament %1% is matched to an AMS slot with no material set. Set the slot's material and color in the Device tab first."),
+                mapped.id + 1)));
+        } else if (tray.cols.size() < 2 && is_different_color(wxColour(wanted->color), DevAmsTray::decode_color(tray.color))) {
+            confirm_text.push_back(ConfirmBeforeSendInfo(format_wxstr(
+                _L("Filament %1% is matched to a spool of a clearly different color. Choose another AMS slot for it, or change the filament's color in Prepare."),
+                mapped.id + 1)));
+        } else
+            continue;
+        has_slice_warnings = true;
+        is_printing_block  = true;
     }
 
     if (has_unknown_filament) {

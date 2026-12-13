@@ -25,6 +25,7 @@
 #include <wx/bookctrl.h>
 #include "slic3r/GUI/LazyPage.hpp"
 #include "slic3r/GUI/Monitor.hpp"
+#include "slic3r/GUI/ModelSitesPanel.hpp"
 #include "slic3r/GUI/PrinterWebView.hpp"
 #include "slic3r/GUI/MultiMachinePage.hpp"
 #include "slic3r/GUI/CalibrationPanel.hpp"
@@ -1738,6 +1739,13 @@ void MainFrame::init_tabpanel() {
     m_calibration_page = new LazyPage<CalibrationPanel>(m_tabpanel, TAB_ID_CALIBRATION, 30);
     m_lazy_pages.push_back(m_calibration_page);
     m_tabpanel->AddPage(TAB_ID_CALIBRATION, m_calibration_page, _L("Calibration"), "tab_calibration_active");
+
+    // Never prebuilt: the page loads a web site, which happens only once its tab is opened.
+    if (wxGetApp().is_editor()) {
+        m_models_page = new LazyPage<ModelSitesPanel>(m_tabpanel, TAB_ID_MODELS, -1);
+        m_lazy_pages.push_back(m_models_page);
+        m_tabpanel->AddPage(TAB_ID_MODELS, m_models_page, _L("Models"), "tab_home_active");
+    }
 
     // Plugin pages are appended after the built-in tabs; their ids are namespaced
     // (plugin.<plugin_key>.<name>) so they can't collide with the built-in TAB_ID_* constants.
@@ -4630,6 +4638,15 @@ void MainFrame::request_select_tab(const wxString& id)
     wxCommandEvent* evt = new wxCommandEvent(EVT_SELECT_TAB);
     evt->SetString(id);
     wxQueueEvent(this, evt);
+}
+
+void MainFrame::search_models(const std::string& site, const wxString& words)
+{
+    if (m_models_page == nullptr)
+        return;
+    select_tab(TAB_ID_MODELS);
+    if (ModelSitesPanel* panel = m_models_page->ensure())
+        panel->search(site, words);
 }
 
 int MainFrame::get_calibration_curr_tab() {

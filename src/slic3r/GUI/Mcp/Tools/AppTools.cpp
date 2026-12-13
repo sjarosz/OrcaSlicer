@@ -29,6 +29,7 @@
 #include "slic3r/GUI/I18N.hpp"
 #include "slic3r/GUI/Jobs/Worker.hpp"
 #include "slic3r/GUI/MainFrame.hpp"
+#include "slic3r/GUI/ModelSitesPanel.hpp"
 #include "slic3r/GUI/NativeCommandMenuItems.hpp"
 #include "slic3r/GUI/NativeCommands.hpp"
 #include "slic3r/GUI/Notebook.hpp"
@@ -641,6 +642,21 @@ void register_app_tools(CommandCatalog& catalog, [[maybe_unused]] bool cad)
     // The browser it opens reaches the network.
     web_page.open_world = true;
     catalog.add(std::move(web_page));
+    NativeCommand models = menu_command(
+        "app_search_models", L("Search shared models"),
+        "Open the Models tab with a model-sharing site's results for the words, or its front page without words. A person picks "
+        "a model there, and the site's link for opening it in a slicer imports it into Prepare.",
+        object_schema({{"site", enum_prop(ModelSitesPanel::site_ids(), "The site.")},
+                       {"words", {{"type", "string"}, {"description", "What to search for."}}}}, {"site"}),
+        json::array({action("search_models", L("Search Shared Models"), L("File"), "", {{"site", "printables"}},
+                            "Open the Models tab.")}),
+        [](const json& args) {
+            wxGetApp().mainframe->search_models(arg_string(args, "site"), from_u8(args.value("words", std::string())));
+            return AppActionRunResult{AppActionRunResult::Level::Succeeded};
+        });
+    // The site it shows reaches the network.
+    models.open_world = true;
+    catalog.add(std::move(models));
     const std::string updates = "Check for a newer OrcaSlicer.";
     NativeCommand check_updates = menu_command("app_check_for_updates", L("Check for Updates"), updates, object_schema({}),
                                               json::array({action("help_check_updates", L("Check for Updates"), L("Help"), "refresh",

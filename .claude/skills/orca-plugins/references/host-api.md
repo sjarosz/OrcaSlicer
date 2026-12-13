@@ -161,4 +161,4 @@ orca.host.tools.call("app_state", {})        # same tools, arguments and results
   "job": ...}`; follow it with `call("app_wait", {"for": "job", "job": ...})`.
 - `run_replay(replay, vars=None)` runs a replay document.
 - `ToolError` carries `details`.
-- Call from a Script worker, never the UI thread. `docs/HLSD/mcp-tools.md` lists the commands.
+- Call from a Script worker, or a thread a page's `on_message` starts, never the UI thread. `docs/HLSD/mcp-tools.md` lists the commands.
