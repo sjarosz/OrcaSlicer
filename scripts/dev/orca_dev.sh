@@ -3,7 +3,7 @@
 #
 #   orca_dev.sh status    what is new upstream and on the fork, and whether it merges cleanly
 #   orca_dev.sh sync      merge everything that merges cleanly into the local branches
-#   orca_dev.sh build     build OrcaSlicer-JRSZ-DEV and install ~/Applications/OrcaSlicer - JRSZ - DEV.app
+#   orca_dev.sh build     build OrcaSlicer-JRSZ-DEV and install /Applications/OrcaSlicer - JRSZ - DEV.app
 #   orca_dev.sh update    sync, then build
 #   orca_dev.sh ask       what the app runs at launch: asks only when something is new
 #
@@ -14,7 +14,7 @@ export GIT_TERMINAL_PROMPT=0
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 1
 DEV=OrcaSlicer-JRSZ-DEV
-APP="$HOME/Applications/OrcaSlicer - JRSZ - DEV.app"
+APP="/Applications/OrcaSlicer - JRSZ - DEV.app"
 STATE="$ROOT/build/.orca_dev"
 STAMP="Contents/Resources/orca_dev_commit"
 mkdir -p "$STATE"
@@ -132,7 +132,6 @@ build() {
         say "The update is ready. Quit OrcaSlicer - JRSZ - DEV when it suits you; it is swapped in and reopened then."
         while running; do sleep 2; done
     fi
-    mkdir -p "$HOME/Applications"
     rm -rf "$APP.new"; ditto "$out" "$APP.new" || die "copy failed; your current app is unchanged"
     rm -rf "$STATE/previous.app"; [ -d "$APP" ] && mv "$APP" "$STATE/previous.app"
     mv "$APP.new" "$APP"; rm -f "$STATE/snooze"
