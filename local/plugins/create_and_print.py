@@ -5,7 +5,7 @@
 # name = "Create and Print"
 # description = "One tab from a file, a shared model or a photo to a Bambu Lab P1S: choose the print head, the resolution and the AMS colors."
 # author = "Steven Jarosz"
-# version = "0.2.0"
+# version = "0.2.1"
 # ///
 """The Print tab: everything from a model to the Print window, for one Bambu Lab P1S.
 
@@ -242,7 +242,7 @@ class PrintPage(orca.pages.PagesPluginCapabilityBase):
             if self.running:
                 self.running.kill()
             return
-        if do not in ("start", "refresh", "open", "create", "revise", "plate", "ready", "layers", "print", "plates", "key", "find", "take", "site"):
+        if do not in ("start", "refresh", "link", "open", "create", "revise", "plate", "ready", "layers", "print", "plates", "key", "find", "take", "site"):
             return
         self.jobs.put((do, data))
         if self.worker is None or not self.worker.is_alive():
@@ -263,7 +263,7 @@ class PrintPage(orca.pages.PagesPluginCapabilityBase):
             if do is None:
                 return
             self.stopped = False
-            if do != "refresh":
+            if do not in ("refresh", "link"):
                 self.post_message({"busy": do})
             try:
                 getattr(self, "do_" + do)(data)
@@ -275,7 +275,7 @@ class PrintPage(orca.pages.PagesPluginCapabilityBase):
                 self.post_message({"problem": f"OrcaSlicer did not allow this: {e}. If it asked for permission, answer it and try again."})
             except Exception as e:
                 self.post_message({"problem": f"Something went wrong: {type(e).__name__}: {e}"})
-            if do != "refresh":
+            if do not in ("refresh", "link"):
                 self.post_message({"busy": None})
 
     def say(self, text):
@@ -320,17 +320,17 @@ class PrintPage(orca.pages.PagesPluginCapabilityBase):
         self.do_refresh(None)
 
     def printer(self):
-        """The fitted nozzle ("0.4", or None) and the spools of the connected printer."""
+        """Whether the printer is connected, its fitted nozzle ("0.4", or None) and its spools."""
         status = command("printer_status")
         if not status.get("connected") or not status.get("online"):
-            return None, []
+            return False, None, []
         fitted = next((f"{d:.1f}" for d in status.get("nozzle_diameters", []) if d > 0), None)
         spools = []
         for s in status.get("ams", []):
             unit, slot = int(s["ams"]), int(s["slot"])
             spools.append({"n": unit * 4 + slot + 1, "name": (chr(65 + unit) if unit < 26 else "HT") + str(slot + 1), "loaded": s["loaded"],
                            "type": s["type"], "color": s["colour"], "id": s["filament_id"]})
-        return fitted, spools
+        return True, fitted, spools
 
     def on_plate(self):
         """What the current plate holds, and the filament slots it prints with."""
@@ -354,8 +354,16 @@ class PrintPage(orca.pages.PagesPluginCapabilityBase):
         tab = command("app_state")["tab"]
         if tab.startswith("plugin."):
             self.tab = tab
-        fitted, spools = self.printer()
-        self.post_message({"now": {"fitted": fitted, "spools": spools, **self.on_plate()}})
+        link, fitted, spools = self.printer()
+        self.post_message({"now": {"link": link, "fitted": fitted, "spools": spools, **self.on_plate()}})
+
+    def do_link(self, _):
+        """The page asks every few seconds, so its light follows a printer that drops or comes back."""
+        try:
+            link = self.printer()[0]
+        except (Problem, orca.host.tools.ToolError):
+            return  # the app is busy, with a dialog for one: the page stops trusting an old answer by itself
+        self.post_message({"link": link})
 
     def back(self):
         if self.tab:
@@ -602,9 +610,11 @@ class PrintPage(orca.pages.PagesPluginCapabilityBase):
         now = self.on_plate()
         if not now["names"]:
             raise Problem("There is no model on the plate.")
-        _, spools = self.printer()
-        if not spools:
+        link, _, spools = self.printer()
+        if not link:
             raise Problem("The printer isn't connected, so its spools can't be read. Connect it in the Device tab, then try again.")
+        if not spools:
+            raise Problem("The printer reports no AMS spools. Check the AMS in the Device tab, then try again.")
         chosen = {}
         for slot in now["slots"]:
             spool = next((s for s in spools if s["n"] == (data.get("spools") or {}).get(str(slot["n"]))), None)
@@ -728,7 +738,9 @@ PAGE = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
 body{margin:0;font:14px/1.45 -apple-system,system-ui,sans-serif;background:var(--orca-bg,#fff);color:var(--orca-fg,#222)}
 #bar{position:sticky;top:0;z-index:2;background:var(--orca-bg,#fff);border-bottom:1px solid var(--orca-border,#8885);padding:10px 24px;display:flex;gap:12px;align-items:center;min-height:54px}
 h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 12px}
-#status{flex:1}#status.bad{color:#d9480f;font-weight:600}#link{font-size:12.5px;opacity:.8}
+#status{flex:1}#status.bad{color:#d9480f;font-weight:600}#link{flex:none;padding:6px 14px;border-radius:99px;font-weight:700;color:#fff;background:#666}
+#link::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#fff;margin-right:8px}
+#link.on{background:#15803d}#link.off{background:#c81e1e}#link.off::before{background:none;box-shadow:inset 0 0 0 2px #fff}
 main{max-width:1180px;margin:0 auto;padding:20px 24px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
 section{border:1px solid var(--orca-border,#8885);border-radius:10px;padding:16px}.side{display:grid;gap:18px}
 label,.label{display:block;margin:14px 0 6px;font-weight:600}
@@ -752,7 +764,7 @@ button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid #009
 .thing{text-align:left;padding:8px}.thing img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;background:#8883}
 summary{cursor:pointer;margin-top:14px}[hidden]{display:none!important}@media(max-width:860px){main{grid-template-columns:1fr}}
 </style></head><body>
-<div id="bar"><h1>Print</h1><div id="status" role="status"></div><span id="link"></span><button id="stop" hidden>Stop</button></div>
+<div id="bar"><h1>Print</h1><div id="status" role="status"></div><span id="link" role="status">Checking printer…</span><button id="stop" hidden>Stop</button></div>
 <main>
 <section><h2>1. Choose what to print</h2>
  <div class="pick" id="from"><button data-v="file"><b>File</b><span>from this Mac</span></button><button data-v="find"><b>Shared model</b><span>search the web</span></button><button data-v="photo"><b>Photo</b><span>make it with Claude</span></button></div>
@@ -806,14 +818,13 @@ function draw(){
  for(const v of["file","find","photo"])$(v).hidden=v!=from;pressed("from",from);pressed("head",head);pressed("quality",quality);
  all("#quality button",b=>b.lastElementChild.textContent=LAYER[head||"0.4"][b.dataset.v]);
  const ok=now.spools.filter(usable),n=now.names.length;
- $("link").textContent=now.spools.length?"Printer connected":"Printer not connected";
  $("what").textContent=now.sliced?"A file that is already sliced. Its print head, resolution and colors are fixed.":!n?"Nothing on the plate yet. Start with step 1.":(n==1?now.names[0]:n+" models")+(now.size?" — "+now.size.map(x=>x.toFixed(0)).join(" × ")+" mm":"");
  $("how").hidden=!!now.sliced;$("plates").hidden=!(now.plates>1);
  if(now.plates>1){$("which").replaceChildren(...Array.from({length:now.plates},(_,i)=>{const o=el("option","",i+1);o.value=i;return o}));$("which").value=now.plate}
  const wrong=now.fitted&&head&&now.fitted!=head;$("headnote").hidden=!wrong;
  if(wrong)$("headnote").textContent="The printer is set to its "+now.fitted+" mm head. Fit the "+head+" mm head, then choose it in the Device tab under Printer Parts. You can get the print ready before that.";
  $("colors").replaceChildren(...now.slots.map((c,i)=>{const r=el("div","color"),box=el("div","spools");box.append(...now.spools.map(s=>spool(s,use[c.n]==s.n,()=>{use[c.n]=mine[c.n]=s.n;stale()})));r.append(dot(c.color),el("span","","Color "+(i+1)),box);return r}));
- if(!now.spools.length)$("colors").replaceChildren(el("p","note","Connect the printer in the Device tab to see its spools."));else if(!now.slots.length)$("colors").replaceChildren(el("p","small","Your model's colors appear here, each matched to the closest spool."));
+ if(!now.spools.length)$("colors").replaceChildren(el("p","note",now.link?"The printer reports no AMS spools. Check the AMS in the Device tab.":"Connect the printer in the Device tab to see its spools."));else if(!now.slots.length)$("colors").replaceChildren(el("p","small","Your model's colors appear here, each matched to the closest spool."));
  $("may").replaceChildren(...now.spools.map(s=>spool(s,(may||ok.map(x=>x.n)).includes(s.n),()=>{const m=new Set(may||ok.map(x=>x.n));m.has(s.n)?m.delete(s.n):m.add(s.n);may=[...m];draw()})));
  $("platenow").textContent="Build plate: "+$("bed").selectedOptions[0].textContent+". Supports: "+$("supports").selectedOptions[0].textContent.toLowerCase()+".";
  $("prepare").hidden=sliced||!!now.sliced;$("done").hidden=!(sliced||now.sliced);$("picture").hidden=!sliced||!$("picture").getAttribute("src");
@@ -821,7 +832,12 @@ function draw(){
  $("keyrow").hidden=hasKey||from!="find"||!$("keyrow").dataset.ask;$("changekey").hidden=!hasKey;
  all("button,select",b=>{if(b.id!="stop"&&!b.classList.contains("spool"))b.disabled=busy});$("stop").hidden=!busy;
  $("ready").disabled=busy||!n||!now.spools.length;$("create").disabled=busy||!ok.length}
-function show(m){const was=JSON.stringify([now.names,now.slots.map(s=>s.n),now.plate,now.size]);now=m;if(!head)head=m.fitted=="0.2"?"0.2":"0.4";
+// The light: green or red for a fresh answer, gray when there is none.
+let heard=0;
+function light(on){heard=on==null?0:Date.now();const l=$("link"),text=on==null?"Checking printer…":on?"Printer connected":"Printer not connected";
+ l.className=on==null?"":on?"on":"off";if(l.textContent!=text)l.textContent=text}
+setInterval(()=>{if(heard&&Date.now()-heard>20000)light(null);if(!document.hidden&&!busy)send("link")},4000);
+function show(m){light(m.link);const was=JSON.stringify([now.names,now.slots.map(s=>s.n),now.plate,now.size]);now=m;if(!head)head=m.fitted=="0.2"?"0.2":"0.4";
  const ok=now.spools.filter(usable),same=was==JSON.stringify([now.names,now.slots.map(s=>s.n),now.plate,now.size]);
  if(!same){mine={};sliced=false}match(ok);
  if(may)may=may.filter(n=>ok.some(s=>s.n==n));draw()}
@@ -856,6 +872,7 @@ orca.onMessage(m=>{if(typeof m=="string")m=JSON.parse(m);
  if(m.chosen){head=m.chosen.head||null;quality=m.chosen.quality||"best";if(m.chosen.bed)$("bed").value=m.chosen.bed}
  if(m.missing&&m.missing.length)status("Photo models need a program that is not on this Mac: "+m.missing.join(", ")+".",true);
  if(m.now)show(m.now);
+ if("link" in m){light(m.link);if(m.link!=now.link&&!busy)send("refresh")}
  if(m.model){$("made").hidden=false;$("top").src=m.model.pictures[0];$("tilt").src=m.model.pictures[1];$("summary").textContent=m.model.summary;
   $("facts").textContent=m.model.size+" · "+m.model.colors.length+(m.model.colors.length==1?" color":" colors")+(m.model.supports?" · needs supports":"");$("change").value=""}
  if(m.sliced){sliced=true;if(m.sliced.picture)$("picture").src=m.sliced.picture;else $("picture").removeAttribute("src");$("cost").textContent=m.sliced.time+" · "+m.sliced.grams+" g";
