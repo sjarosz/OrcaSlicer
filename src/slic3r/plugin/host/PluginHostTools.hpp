@@ -59,6 +59,21 @@ private:
     bool m_previous;
 };
 
+// Marks a callback that may not call tools itself, since it runs on the UI thread, but whose new threads may: a page's
+// on_message, which has no Script worker to hand its work to. The callback must not wait for such a thread.
+bool tool_thread_starter();
+class ScopedToolThreadStarter
+{
+public:
+    ScopedToolThreadStarter();
+    ~ScopedToolThreadStarter();
+    ScopedToolThreadStarter(const ScopedToolThreadStarter&)            = delete;
+    ScopedToolThreadStarter& operator=(const ScopedToolThreadStarter&) = delete;
+
+private:
+    bool m_previous;
+};
+
 // Calls a tool for the plugin `plugin_key`, as orca.host.tools does from a plugin's code: returns the
 // result's data or a job envelope, throws ToolCallError for an error result and std::runtime_error when
 // the call can't be run. Called without the GIL.
