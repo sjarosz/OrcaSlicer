@@ -991,8 +991,8 @@ void install_python_thread_audit_shim()
                     return start(function);
                 }
                 const std::string capability  = PluginAuditManager::instance().current_capability();
-                // A thread a Script worker starts may call tools as the worker may.
-                const bool        tool_caller = tool_caller_thread();
+                // A thread a Script worker starts may call tools as the worker may, and so may one a page's message starts.
+                const bool        tool_caller = tool_caller_thread() || tool_thread_starter();
                 // Counted before the OS thread exists, so the run never misses a thread started late.
                 const bool waited = run && python_run_waits_for(function);
                 if (run && !run->thread_starting(waited))

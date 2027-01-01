@@ -4,6 +4,7 @@
 #include "../../PluginFsUtils.hpp"
 #include "../../PluginJsonPy.hpp"
 #include "../../PyPluginTrampoline.hpp"
+#include "../../host/PluginHostTools.hpp"
 #include <pybind11/pytypes.h>
 #include <pybind11/pybind11.h>
 
@@ -57,6 +58,8 @@ public:
         if (data.is_discarded())
             data = message;
 
+        // The handler runs on the UI thread and can't call tools; a thread it starts can.
+        ScopedToolThreadStarter tool_threads;
         ORCA_PY_LOGGED_OVERRIDE_BODY(override(::Slic3r::json_to_py(data)));
     }
 };
