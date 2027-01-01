@@ -10,6 +10,9 @@
 	<string>${MACOSX_BUNDLE_INFO_STRING}</string>
 	<key>CFBundleIconFile</key>
 	<string>${MACOSX_BUNDLE_ICON_FILE}</string>
+	<!-- Layered icon for macOS 26 and later, in resources/Assets.car (scripts/build_macos_icon.sh) -->
+	<key>CFBundleIconName</key>
+	<string>OrcaSlicer</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.orcaslicer.OrcaSlicer</string>
 	<key>CFBundleInfoDictionaryVersion</key>
