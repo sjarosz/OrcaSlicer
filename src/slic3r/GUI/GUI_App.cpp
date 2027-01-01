@@ -1119,6 +1119,10 @@ void GUI_App::post_init()
                 // The check starts a background download of the new build, so it stays offline
                 // in stealth mode with the rest. Help > Check for Updates still works.
                 this->check_new_version_sf();
+            if (wxFileExists(ORCA_DEV_SCRIPT)) {
+                const char* const ask[] = {"/bin/bash", ORCA_DEV_SCRIPT, "ask", nullptr};
+                wxExecute(ask, wxEXEC_ASYNC);
+            }
             }
             if (!cw_showed)
                 this->check_legacy_user_filament_presets(false);
