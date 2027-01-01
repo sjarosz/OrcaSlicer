@@ -609,6 +609,12 @@ set(SLIC3R_GUI_SOURCES
     GUI/PrinterCloudAuthDialog.hpp
     GUI/Printer/PrinterFileSystem.cpp
     GUI/Printer/PrinterFileSystem.h
+    GUI/ModelSiteAccountsDialog.cpp
+    GUI/ModelSiteAccountsDialog.hpp
+    GUI/ModelSiteLogins.cpp
+    GUI/ModelSiteLogins.hpp
+    GUI/ModelSites.cpp
+    GUI/ModelSites.hpp
     GUI/ModelSitesPanel.cpp
     GUI/ModelSitesPanel.hpp
     GUI/PrinterWebView.cpp
@@ -1000,6 +1006,8 @@ set(SLIC3R_GUI_SOURCES
     Utils/Serial.hpp
     Utils/SerialMessage.hpp
     Utils/SerialMessageType.hpp
+    Utils/SecretStore.cpp
+    Utils/SecretStore.hpp
     Utils/SimplyPrint.cpp
     Utils/SimplyPrint.hpp
     Utils/TCPConsole.cpp
