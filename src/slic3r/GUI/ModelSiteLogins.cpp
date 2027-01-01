@@ -475,6 +475,14 @@ bool ModelSiteLogins::add_site(const ModelSite& site)
     return true;
 }
 
+bool ModelSiteLogins::update_site(const ModelSite& site)
+{
+    if (!m_sites.update(site))
+        return false;
+    changed();
+    return true;
+}
+
 bool ModelSiteLogins::remove_site(const std::string& id)
 {
     const ModelSite* site = m_sites.find(id);

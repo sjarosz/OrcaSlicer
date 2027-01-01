@@ -69,6 +69,8 @@ public:
     const ModelSite*              find(const std::string& id) const;
     // False, with nothing changed, when the site has a problem() or the file can't be written.
     bool add(ModelSite site);
+    // Replaces a site the person added, found by its id, under the same conditions.
+    bool update(ModelSite site);
     // Built-in sites stay.
     bool remove(const std::string& id);
 

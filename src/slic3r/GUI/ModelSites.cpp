@@ -255,6 +255,24 @@ bool ModelSiteList::add(ModelSite site)
     return true;
 }
 
+bool ModelSiteList::update(ModelSite site)
+{
+    site.builtin = false;
+    std::vector<ModelSite> sites = m_sites;
+    const auto found = std::find_if(sites.begin(), sites.end(), [&site](const ModelSite& old) { return !old.builtin && old.id == site.id; });
+    if (found == sites.end())
+        return false;
+    std::vector<ModelSite> others = sites;
+    others.erase(others.begin() + (found - sites.begin()));
+    if (!site.problem(others).empty())
+        return false;
+    *found = std::move(site);
+    if (!save(sites))
+        return false;
+    m_sites = std::move(sites);
+    return true;
+}
+
 bool ModelSiteList::remove(const std::string& id)
 {
     std::vector<ModelSite> sites = m_sites;

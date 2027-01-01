@@ -47,8 +47,12 @@ The check address must answer a signed-in request with 2xx and any other with 40
 
 ## Signing in
 
-`ModelSiteLogins` (`src/slic3r/GUI/ModelSiteLogins.hpp`) signs in to every site once the app has started, and
-to one site again when its account changes.
+`ModelSiteLogins` (`src/slic3r/GUI/ModelSiteLogins.hpp`) signs in to every site once the app has started.
+
+The Accounts dialog changes an account's secrets and a person's own sites. It writes them to `secrets.json`
+and `model_sites.json` and tells the person to restart the app, which signs in with the changes as it starts;
+Check Again signs in to the shown site at once. A stored user name or client ID is shown for editing. A stored
+key or password is never shown again: its field is empty, and what is typed there replaces it.
 
 - Nothing waits on the UI thread. The secrets are first read on a thread of their own, requests run on the
   HTTP client's threads, and a session is checked in a web view that is never shown, one site at a time.

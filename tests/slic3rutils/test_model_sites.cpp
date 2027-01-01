@@ -160,6 +160,16 @@ TEST_CASE("An added site is kept in the file, after the built-in ones, until it 
         CHECK_FALSE(kept.builtin);
         CHECK(kept.methods() == site_with_everything().methods());
         CHECK(kept.verify_url == "https://api.example.com/me");
+        ModelSite changed = kept;
+        changed.name      = "Renamed";
+        changed.search    = "http://example.com/?q="; // not secure: refused, and the site stays as it was
+        CHECK_FALSE(list.update(changed));
+        changed.search = "https://example.com/find?q=";
+        REQUIRE(list.update(changed));
+        CHECK(ModelSiteList(file.string()).sites().back().name == "Renamed");
+        CHECK(ModelSiteList(file.string()).sites().back().search == "https://example.com/find?q=");
+        ModelSite builtin_site = list.sites().front();
+        CHECK_FALSE(list.update(builtin_site));
         REQUIRE(list.remove("everything"));
     }
     CHECK(ModelSiteList(file.string()).sites().size() == builtin);

@@ -34,12 +34,22 @@ constexpr std::array<const char*, 7> SECRET_FIELDS{"client_id", "client_secret",
 
 std::string typed(TextInput* input) { return into_u8(input->GetTextCtrl()->GetValue().Trim().Trim(false)); }
 
-// Asks for a site of the person's own. The kinds of signing in are the ones ModelSite knows.
+const wxString& restart_text()
+{
+    static const wxString text = _L("Saved. Restart OrcaSlicer to sign in with the changes.");
+    return text;
+}
+
+// Asks for a site of the person's own, or for changes to one. The kinds of signing in are the ones ModelSite knows.
 class AddModelSiteDialog : public DPIDialog
 {
 public:
-    AddModelSiteDialog(wxWindow* parent, const std::vector<ModelSite>& others)
-        : DPIDialog(parent, wxID_ANY, _L("Add a Model Site"), wxDefaultPosition, wxDefaultSize, wxCAPTION | wxCLOSE_BOX), m_others(others)
+    // `editing` is the site to change, which keeps its id; null for a new one. `others` are the sites beside it.
+    AddModelSiteDialog(wxWindow* parent, const std::vector<ModelSite>& others, const ModelSite* editing = nullptr)
+        : DPIDialog(parent, wxID_ANY, editing ? _L("Edit Model Site") : _L("Add a Model Site"), wxDefaultPosition, wxDefaultSize,
+                    wxCAPTION | wxCLOSE_BOX)
+        , m_others(others)
+        , m_id(editing ? editing->id : std::string())
     {
         SetBackgroundColour(*wxWHITE);
         SetFont(Label::Body_14);
@@ -61,13 +71,32 @@ public:
                                      _L("API key, sent in a header of its own"), _L("API key, sent with a user name"),
                                      _L("User name and password"), _L("OAuth2")})
             m_kind->Append(kind);
-        m_kind->SetSelection(0);
         grid->Add(m_kind, 1, wxEXPAND);
         m_check     = row(_L("Address that checks the sign-in"));
         m_header    = row(_L("Name of the key's header"));
         m_authorize = row(_L("OAuth2 authorization address"));
         m_token     = row(_L("OAuth2 token address"));
         m_scope     = row(_L("OAuth2 scope"));
+        int kind = 0;
+        if (editing != nullptr) {
+            const ModelSite& site = *editing;
+            kind = !site.oauth_authorize_url.empty() ? 6 :
+                   site.password ? 5 :
+                   site.key_style == ModelSite::KeyStyle::Basic ? 4 :
+                   site.key_style == ModelSite::KeyStyle::Header ? 3 :
+                   site.key_style == ModelSite::KeyStyle::Bearer ? 2 :
+                   !site.session_url.empty() ? 1 : 0;
+            const auto fill = [](TextInput* input, const std::string& value) { input->GetTextCtrl()->ChangeValue(from_u8(value)); };
+            fill(m_name, site.name);
+            fill(m_home, site.home);
+            fill(m_search, site.search);
+            fill(m_check, kind == 1 ? site.session_url : site.verify_url);
+            fill(m_header, site.key_header);
+            fill(m_authorize, site.oauth_authorize_url);
+            fill(m_token, site.oauth_token_url);
+            fill(m_scope, site.oauth_scope);
+        }
+        m_kind->SetSelection(kind);
         sizer->Add(grid, 0, wxEXPAND | wxALL, FromDIP(15));
         auto* hint = new Label(this, _L("The words searched for are added to the end of the search address. The address that checks the "
                                         "sign-in must answer a signed-in request with success, and any other with 401 or 403. Leave empty "
@@ -80,7 +109,7 @@ public:
             const ModelSite   made    = site();
             const std::string problem = made.problem(m_others);
             if (!problem.empty()) {
-                MessageDialog(this, _L(problem), _L("Add a Model Site"), wxOK | wxICON_WARNING).ShowModal();
+                MessageDialog(this, _L(problem), GetTitle(), wxOK | wxICON_WARNING).ShowModal();
                 return;
             }
             EndModal(wxID_OK);
@@ -98,14 +127,18 @@ public:
         site.name   = typed(m_name);
         site.home   = typed(m_home);
         site.search = typed(m_search);
-        // The id is the name in lower-case letters and digits.
-        for (const unsigned char c : site.name)
-            if (std::isalnum(c))
-                site.id += char(std::tolower(c));
-            else if (!site.id.empty() && site.id.back() != '-')
-                site.id += '-';
-        while (!site.id.empty() && site.id.back() == '-')
-            site.id.pop_back();
+        // A new site's id is its name in lower-case letters and digits. A changed site keeps the one it has, which
+        // its secrets are stored under.
+        site.id = m_id;
+        if (site.id.empty()) {
+            for (const unsigned char c : site.name)
+                if (std::isalnum(c))
+                    site.id += char(std::tolower(c));
+                else if (!site.id.empty() && site.id.back() != '-')
+                    site.id += '-';
+            while (!site.id.empty() && site.id.back() == '-')
+                site.id.pop_back();
+        }
         const int         kind  = m_kind->GetSelection();
         const std::string check = typed(m_check);
         if (kind == 1)
@@ -138,6 +171,7 @@ protected:
 
 private:
     const std::vector<ModelSite> m_others;
+    const std::string            m_id;
     TextInput *m_name{nullptr}, *m_home{nullptr}, *m_search{nullptr}, *m_check{nullptr}, *m_header{nullptr}, *m_authorize{nullptr},
         *m_token{nullptr}, *m_scope{nullptr};
     ::ComboBox* m_kind{nullptr};
@@ -182,10 +216,13 @@ ModelSiteAccountsDialog::ModelSiteAccountsDialog(wxWindow* parent, const std::st
     m_site    = new ::ComboBox(this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxSize(FromDIP(220), -1), 0, nullptr, wxCB_READONLY);
     auto* add = new ::Button(this, _L("Add Site..."));
     add->SetStyle(ButtonStyle::Regular, ButtonType::Window);
+    m_edit = new ::Button(this, _L("Edit Site..."));
+    m_edit->SetStyle(ButtonStyle::Regular, ButtonType::Window);
     m_remove = new ::Button(this, _L("Remove Site"));
     m_remove->SetStyle(ButtonStyle::Regular, ButtonType::Window);
     top->Add(m_site, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
     top->Add(add, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
+    top->Add(m_edit, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
     top->Add(m_remove, 0, wxALIGN_CENTER_VERTICAL);
     body->Add(top, 0, wxEXPAND | wxBOTTOM, gap * 2);
 
@@ -208,7 +245,7 @@ ModelSiteAccountsDialog::ModelSiteAccountsDialog(wxWindow* parent, const std::st
     m_rows.push_back(add_row(body, "password", _L("Password"), true));
 
     auto* actions = new wxBoxSizer(wxHORIZONTAL);
-    m_save        = new ::Button(this, _L("Save and Sign In"));
+    m_save        = new ::Button(this, _L("Save"));
     m_save->SetStyle(ButtonStyle::Confirm, ButtonType::Window);
     m_authorize = new ::Button(this, _L("Authorize in Browser"));
     m_authorize->SetStyle(ButtonStyle::Regular, ButtonType::Window);
@@ -230,13 +267,17 @@ ModelSiteAccountsDialog::ModelSiteAccountsDialog(wxWindow* parent, const std::st
         event.Skip();
     });
     add->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { add_site(); });
+    m_edit->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { edit_site(); });
     m_remove->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
         const std::string id = selected();
         MessageDialog     ask(this, _L("Remove this site and the account stored for it?"), _L("Remove Site"), wxYES_NO | wxICON_QUESTION);
         if (ask.ShowModal() == wxID_YES && ModelSiteLogins::instance().remove_site(id))
             fill_sites(std::string());
     });
-    m_save->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { save(); });
+    m_save->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+        if (save())
+            MessageDialog(this, restart_text(), _L("Model Site Accounts"), wxOK | wxICON_INFORMATION).ShowModal();
+    });
     m_forget->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { forget(); });
     again->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { ModelSiteLogins::instance().sign_in(selected()); });
     m_authorize->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
@@ -262,11 +303,11 @@ ModelSiteAccountsDialog::~ModelSiteAccountsDialog()
 
 ModelSiteAccountsDialog::Row ModelSiteAccountsDialog::add_row(wxBoxSizer* to, const char* field, const wxString& label, bool hidden)
 {
-    Row row{field, new wxBoxSizer(wxHORIZONTAL), nullptr, nullptr};
+    Row row{field, hidden, new wxBoxSizer(wxHORIZONTAL), nullptr, nullptr};
     auto* name = new wxStaticText(this, wxID_ANY, label, wxDefaultPosition, wxSize(FromDIP(150), -1));
     row.input  = new TextInput(this, wxEmptyString, wxEmptyString, wxEmptyString, wxDefaultPosition, wxSize(FromDIP(260), -1),
                                hidden ? wxTE_PASSWORD : 0);
-    row.note   = new wxStaticText(this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxSize(FromDIP(210), -1));
+    row.note   = new wxStaticText(this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxSize(FromDIP(250), -1));
     row.sizer->Add(name, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
     row.sizer->Add(row.input, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
     row.sizer->Add(row.note, 0, wxALIGN_CENTER_VERTICAL);
@@ -308,16 +349,21 @@ void ModelSiteAccountsDialog::show_site()
                                   field == "api_key" ? key :
                                   field == "password" ? password : password || (key && site->key_style == ModelSite::KeyStyle::Basic);
         GetSizer()->Show(row.sizer, shown, true);
-        row.input->GetTextCtrl()->Clear();
-        const std::string name = site->secret(row.field);
+        // A name or client ID that is stored is shown, to be changed or cleared. A key or password never comes
+        // back to the screen: its field stays empty, and what is typed there replaces the stored one.
+        const std::string name  = site->secret(row.field);
         const bool        given = secrets.from_environment(name);
+        row.input->GetTextCtrl()->ChangeValue(row.hidden || given ? wxString() : from_u8(secrets.get(name).value_or(std::string())));
         row.input->Enable(!given);
-        row.note->SetLabel(given ? _L("Set by an environment variable") : secrets.has(name) ? _L("Stored") : wxString());
+        row.note->SetLabel(given ? _L("Set by an environment variable") :
+                           !secrets.has(name) ? wxString() :
+                           row.hidden ? _L("Stored. Type a new one to change it.") : _L("Stored"));
     }
     m_redirect->Show(oauth);
     m_authorize->Show(oauth);
     m_save->Show(oauth || key || password);
     m_forget->Show(oauth || key || password);
+    m_edit->Enable(!site->builtin);
     m_remove->Enable(!site->builtin);
     m_methods->SetLabel(format_wxstr(_L("Best sign-in this site offers: %1%"), model_site_method_name(methods.front())));
     show_status();
@@ -334,23 +380,32 @@ void ModelSiteAccountsDialog::show_status()
     Layout();
 }
 
-void ModelSiteAccountsDialog::save()
+bool ModelSiteAccountsDialog::save()
 {
     const ModelSite* site = ModelSiteLogins::instance().sites().find(selected());
     if (site == nullptr)
-        return;
-    bool stored = true;
+        return false;
+    SecretStore& secrets = SecretStore::instance();
+    bool         stored = true, changed = false;
     for (const Row& row : m_rows) {
-        const std::string value = typed(row.input);
-        if (!value.empty() && row.input->IsShown())
-            stored = SecretStore::instance().set(site->secret(row.field), value) && stored;
+        const std::string name = site->secret(row.field), value = typed(row.input);
+        // A field that is not shown, or that the environment sets, is not this dialog's to change.
+        if (!row.input->IsShown() || secrets.from_environment(name) || secrets.get(name).value_or(std::string()) == value ||
+            (row.hidden && value.empty()))
+            continue;
+        changed = true;
+        stored  = secrets.set(name, value) && stored;
+    }
+    // A token belongs to the client it was given to.
+    if (changed && stored && !secrets.has(site->secret("client_id"))) {
+        secrets.erase(site->secret("token"));
+        secrets.erase(site->secret("refresh_token"));
     }
     if (!stored)
         MessageDialog(this, _L("The account could not be stored. The secrets file needs the system keychain, or a key in the "
                                "ORCA_SECRETS_KEY environment variable."), _L("Model Site Accounts"), wxOK | wxICON_WARNING).ShowModal();
-    const std::string id = site->id;
     show_site();
-    ModelSiteLogins::instance().sign_in(id);
+    return changed && stored;
 }
 
 void ModelSiteAccountsDialog::forget()
@@ -360,9 +415,30 @@ void ModelSiteAccountsDialog::forget()
         return;
     for (const char* field : SECRET_FIELDS)
         SecretStore::instance().erase(site->secret(field));
-    const std::string id = site->id;
     show_site();
-    ModelSiteLogins::instance().sign_in(id);
+    MessageDialog(this, restart_text(), _L("Model Site Accounts"), wxOK | wxICON_INFORMATION).ShowModal();
+}
+
+void ModelSiteAccountsDialog::edit_site()
+{
+    ModelSiteLogins& logins = ModelSiteLogins::instance();
+    const ModelSite* site   = logins.sites().find(selected());
+    if (site == nullptr || site->builtin)
+        return;
+    std::vector<ModelSite> others;
+    for (const ModelSite& other : logins.sites().sites())
+        if (other.id != site->id)
+            others.push_back(other);
+    AddModelSiteDialog dialog(this, others, site);
+    if (dialog.ShowModal() != wxID_OK)
+        return;
+    const ModelSite changed = dialog.site();
+    if (!logins.update_site(changed)) {
+        MessageDialog(this, _L("The site could not be saved."), _L("Edit Model Site"), wxOK | wxICON_WARNING).ShowModal();
+        return;
+    }
+    fill_sites(changed.id);
+    MessageDialog(this, restart_text(), _L("Model Site Accounts"), wxOK | wxICON_INFORMATION).ShowModal();
 }
 
 void ModelSiteAccountsDialog::add_site()
@@ -371,9 +447,10 @@ void ModelSiteAccountsDialog::add_site()
     if (dialog.ShowModal() != wxID_OK)
         return;
     const ModelSite site = dialog.site();
-    if (ModelSiteLogins::instance().add_site(site))
+    if (ModelSiteLogins::instance().add_site(site)) {
         fill_sites(site.id);
-    else
+        MessageDialog(this, restart_text(), _L("Model Site Accounts"), wxOK | wxICON_INFORMATION).ShowModal();
+    } else
         MessageDialog(this, _L("The site could not be added."), _L("Add a Model Site"), wxOK | wxICON_WARNING).ShowModal();
 }
 

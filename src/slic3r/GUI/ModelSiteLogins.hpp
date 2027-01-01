@@ -74,6 +74,8 @@ public:
     // Adds or removes a site the person defined, with its secrets. False when it can't be done.
     bool add_site(const ModelSite& site);
     bool remove_site(const std::string& id);
+    // Changes a site the person defined. It is signed in to as changed when the app next starts.
+    bool update_site(const ModelSite& site);
 
     // OAuth2: opens the site's authorization page in the browser and waits for its answer on this computer, then
     // keeps the token and signs in. Needs the site's client_id secret. False when it can't start.

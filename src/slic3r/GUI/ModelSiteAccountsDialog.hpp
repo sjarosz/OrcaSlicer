@@ -27,7 +27,9 @@ wxColour model_site_login_colour(SiteLogin::State state);
 wxString model_site_method_name(LoginMethod method);
 
 // The accounts of the model-sharing sites: what each is signed in with, the keys and passwords to sign in with,
-// and the sites the person adds. What is typed here goes to the SecretStore, never to the configuration file.
+// and the sites the person adds or changes. What is typed for an account goes to the SecretStore's file, a site
+// to model_sites.json; neither goes to the configuration file. The person is told to restart the app, which
+// signs in with the changes when it starts. Check Again signs in at once.
 class ModelSiteAccountsDialog : public DPIDialog
 {
 public:
@@ -40,7 +42,8 @@ protected:
 private:
     struct Row
     {
-        const char*   field; // of ModelSite::secret()
+        const char*   field;  // of ModelSite::secret()
+        bool          hidden; // a key or password: typed as dots and never shown once stored
         wxSizer*      sizer;
         TextInput*    input;
         wxStaticText* note;
@@ -51,9 +54,11 @@ private:
     // Shows the rows the selected site signs in with, and where it stands.
     void show_site();
     void show_status();
-    void save();
+    // Writes what was changed in the shown fields to the secrets file. True when something was changed and stored.
+    bool save();
     void forget();
     void add_site();
+    void edit_site();
     void on_logins_changed(wxCommandEvent& event);
 
     std::vector<std::string> m_ids;
@@ -63,6 +68,7 @@ private:
     wxStaticText*            m_methods{nullptr};
     wxStaticText*            m_redirect{nullptr};
     std::vector<Row>         m_rows;
+    ::Button*                m_edit{nullptr};
     ::Button*                m_remove{nullptr};
     ::Button*                m_authorize{nullptr};
     ::Button*                m_save{nullptr};
