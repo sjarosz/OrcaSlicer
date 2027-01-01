@@ -533,6 +533,57 @@
   {
    "actions": [
     {
+     "args": {
+      "site": "printables"
+     },
+     "description": "Open the Models tab.",
+     "group": "File",
+     "icon": "",
+     "key": "search_models",
+     "title": "Search Shared Models"
+    }
+   ],
+   "completion": "immediate",
+   "description": "Open the Models tab with a model-sharing site's results for the words, or its front page without words. A person picks a model there, and the site's link for opening it in a slicer imports it into Prepare.",
+   "destructive": false,
+   "group": "The app",
+   "guard": "mutate",
+   "has_own_action": false,
+   "idempotent": false,
+   "input_schema": {
+    "additionalProperties": false,
+    "properties": {
+     "site": {
+      "description": "The site.",
+      "enum": [
+       "printables",
+       "makerworld",
+       "thingiverse",
+       "thangs",
+       "cults"
+      ],
+      "type": "string"
+     },
+     "words": {
+      "description": "What to search for.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "site"
+    ],
+    "type": "object"
+   },
+   "key": "app_search_models",
+   "listed": true,
+   "open_world": true,
+   "operations": [],
+   "read_only": false,
+   "title": "Search shared models"
+  },
+  {
+   "actions": [
+    {
      "args": {},
      "description": "Check for a newer OrcaSlicer.",
      "group": "Help",

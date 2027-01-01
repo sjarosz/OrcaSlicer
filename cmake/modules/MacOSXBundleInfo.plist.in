@@ -51,6 +51,8 @@
         <key>CFBundleURLSchemes</key>
         <array>
           <string>orcaslicer</string>
+          <string>bambustudio</string>
+          <string>bambustudioopen</string>
         </array>
       </dict>
     </array>

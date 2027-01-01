@@ -107,6 +107,7 @@ schema's conditional parts as sentences, and says whether other arguments are ac
 | `app_log` | The last lines of the app's log (50 by default), in whole entries, from a level up | `lines`, `level` |
 | `undo`, `redo` | Take back the last change of a history, or put it back, as Edit > Undo and Redo do | `history`: project, design |
 | `app_open_web_page` | Open one of the app's web pages in the default browser | `page`: wiki, youtube, plugin_hub |
+| `app_search_models` | Open the Models tab with a model-sharing site's results | `site`: printables, makerworld, thingiverse, thangs, cults; `words` |
 | `app_check_for_updates` | Check for a newer OrcaSlicer |  |
 | `app_show_config_folder` | Open the configuration folder in the file manager |  |
 | `app_benchmark_3d_scene` | Time the 3D views on a test model: it asks first, then replaces the project as New Project does |  |
@@ -533,6 +534,7 @@ How the server sees and drives the GUI is in mcp-server.md, GUI automation. What
 | `undo`, `redo` | `history` | project, design; left out, the Design tab's while it is shown, else the project's |
 | `app_wait` | `for` | ready, idle, dialog, no_dialog, job |
 | `app_open_web_page` | `page` | wiki, youtube, plugin_hub |
+| `app_search_models` | `site` | printables, makerworld, thingiverse, thangs, cults |
 | `app_notify` | `level` | info, which fades about 10 s after it shows; warning, error, which stay until closed; left out, info. Text already shown, spaces aside, keeps its level and its listed text, which the reply gives |
 | `project_export` | `format` | gcode, sliced_3mf, 3mf, stl, drc, toolpaths_obj; left out, the path's extension says which |
 | `object_add_primitive`, `part_add` | `shape` | cube, cylinder, sphere, cone, disc, torus |
@@ -810,6 +812,7 @@ under the command's key (`undo`, `redo`, `plate_add`, `plate_delete`, `plate_dup
 | `undo` | Undo `{}` |
 | `redo` | Redo `{}` |
 | `app_open_web_page` | Open Wiki `{"page": "wiki"}`; Open YouTube Channel `{"page": "youtube"}`; Install Plugin `{"page": "plugin_hub"}` |
+| `app_search_models` | Search Shared Models `{"site": "printables"}` |
 | `app_check_for_updates` | Check for Updates `{}` |
 | `app_show_config_folder` | Show Configuration Folder `{}` |
 | `app_benchmark_3d_scene` | Benchmark 3D Scene `{}` |
@@ -940,8 +943,8 @@ set as it is):
   is `dialog_auto_answer`.
 - **destructive**, 3: `preset_delete` and `plugin_uninstall`, whose every call removes what a person made,
   with no undo, and `print_stop`, which ends a print with no question.
-- **open_world**, 21, which can reach a printer, the cloud account or the network: `tool_call`, `action_run`,
-  `replay_run` and `script_run` through what they run; `app_open_web_page`, `app_check_for_updates`,
+- **open_world**, 22, which can reach a printer, the cloud account or the network: `tool_call`, `action_run`,
+  `replay_run` and `script_run` through what they run; `app_open_web_page`, `app_search_models`, `app_check_for_updates`,
   `preset_save`, `preset_delete`, `preset_sync`, `filament_sync_ams`, `print_start`, `printer_send`,
   `printer_test_host`, `print_pause`, `print_resume`, `print_stop`, `plugin_enable`, `plugin_reload`,
   `plugin_uninstall`, `plugin_refresh` and `webview_run_javascript`. `printer_status` reads what the app holds and
