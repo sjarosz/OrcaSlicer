@@ -264,6 +264,7 @@
 #include "slic3r/GUI/ConfigWizardTypes.hpp"
 #include "slic3r/GUI/Gizmos/GLGizmosManager.hpp"
 #include "slic3r/GUI/HttpServer.hpp"
+#include "slic3r/GUI/ModelSiteLogins.hpp"
 #include "slic3r/GUI/Mcp/AutomationRuntime.hpp"
 #include "slic3r/GUI/Mcp/LaunchRun.hpp"
 #include "slic3r/GUI/Mcp/McpEndpoint.hpp"
@@ -1251,6 +1252,10 @@ void GUI_App::post_init()
 
     if (m_automation)
         m_automation->mark_ready();
+
+    // Signs in to the model-sharing sites in the background; the Models tab shows how each went.
+    if (is_editor())
+        ModelSiteLogins::instance().start();
 
     BOOST_LOG_TRIVIAL(info) << "finished post_init";
 //BBS: remove the single instance currently
@@ -2597,6 +2602,7 @@ void GUI_App::init_networking_callbacks()
 
 GUI_App::~GUI_App()
 {
+    ModelSiteLogins::shut_down();
     BOOST_LOG_TRIVIAL(info) << __FUNCTION__<< boost::format(": enter");
 
     if (m_agent)
@@ -2948,6 +2954,7 @@ bool GUI_App::OnInit()
 
 int GUI_App::OnExit()
 {
+    ModelSiteLogins::shut_down();
     destroy_automation();
     stop_http_server();
     stop_sync_user_preset();
