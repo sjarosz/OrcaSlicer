@@ -6851,7 +6851,18 @@ void PresetBundle::load_config_file_config(const std::string &name_or_path, bool
             std::set<std::string> printer_different_keys_set = project_different_keys(different_values[num_filaments + 1]);
             //BBS: add config related logs
             BOOST_LOG_TRIVIAL(debug) << __FUNCTION__ << boost::format(": load printer preset from printer_settings_id");
+            // The person's own preset of this printer, selected until now, is what they reach the machine
+            // through (its connection type, its address). A project saved for the system preset it inherits,
+            // and that changes nothing of it, leaves that preset selected.
+            const std::string own_printer = this->printers.get_selected_preset_name();
             load_preset(this->printers, num_filaments + 1, "printer_settings_id", printer_different_keys_set, std::string());
+            if (is_external) {
+                const Preset &loaded = this->printers.get_selected_preset();
+                const Preset *own    = this->printers.find_preset(own_printer, false);
+                if (own != nullptr && own->is_user() && loaded.is_system && own->name != loaded.name && own->inherits() == loaded.name &&
+                    !this->printers.current_is_dirty())
+                    this->printers.select_preset_by_name(own_printer, true);
+            }
             // Resets an edited process to the project's empty list when its local list leaves out the project's printer.
             if (print_compatible_printers.empty() && this->prints.current_is_dirty() &&
                 !is_compatible_with_printer(this->prints.get_edited_preset_with_vendor_profile(), this->printers.get_edited_preset_with_vendor_profile()))
