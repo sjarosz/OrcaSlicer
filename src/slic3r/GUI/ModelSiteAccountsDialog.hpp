@@ -36,6 +36,9 @@ public:
     ModelSiteAccountsDialog(wxWindow* parent, const std::string& site);
     ~ModelSiteAccountsDialog() override;
 
+    // The site the person asked to sign in to on its own pages, which closed the dialog; empty otherwise.
+    const std::string& sign_in_site() const { return m_sign_in_site; }
+
 protected:
     void on_dpi_changed(const wxRect& suggested_rect) override;
 
@@ -71,6 +74,9 @@ private:
     ::Button*                m_edit{nullptr};
     ::Button*                m_remove{nullptr};
     ::Button*                m_authorize{nullptr};
+    ::Button*                m_sign_in{nullptr};
+    wxStaticText*            m_sign_in_note{nullptr};
+    std::string              m_sign_in_site;
     ::Button*                m_save{nullptr};
     ::Button*                m_forget{nullptr};
 };

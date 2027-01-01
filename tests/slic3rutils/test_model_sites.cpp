@@ -28,6 +28,8 @@ ModelSite site_with_everything()
     site.password            = true;
     site.verify_url          = "https://api.example.com/me";
     site.session_url         = "https://example.com/api/me";
+    site.login_url           = "https://example.com/login";
+    site.login_button        = "Log In";
     return site;
 }
 
@@ -160,6 +162,8 @@ TEST_CASE("An added site is kept in the file, after the built-in ones, until it 
         CHECK_FALSE(kept.builtin);
         CHECK(kept.methods() == site_with_everything().methods());
         CHECK(kept.verify_url == "https://api.example.com/me");
+        CHECK(kept.login_url == "https://example.com/login");
+        CHECK(kept.login_button == "Log In");
         ModelSite changed = kept;
         changed.name      = "Renamed";
         changed.search    = "http://example.com/?q="; // not secure: refused, and the site stays as it was

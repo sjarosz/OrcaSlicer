@@ -249,12 +249,19 @@ ModelSiteAccountsDialog::ModelSiteAccountsDialog(wxWindow* parent, const std::st
     m_save->SetStyle(ButtonStyle::Confirm, ButtonType::Window);
     m_authorize = new ::Button(this, _L("Authorize in Browser"));
     m_authorize->SetStyle(ButtonStyle::Regular, ButtonType::Window);
+    m_sign_in = new ::Button(this, _L("Sign In on the Site"));
+    m_sign_in->SetStyle(ButtonStyle::Confirm, ButtonType::Window);
     m_forget = new ::Button(this, _L("Forget Account"));
     m_forget->SetStyle(ButtonStyle::Regular, ButtonType::Window);
     auto* again = new ::Button(this, _L("Check Again"));
     again->SetStyle(ButtonStyle::Regular, ButtonType::Window);
-    for (::Button* button : {m_save, m_authorize, m_forget, again})
+    for (::Button* button : {m_sign_in, m_save, m_authorize, m_forget, again})
         actions->Add(button, 0, wxRIGHT, gap);
+    m_sign_in_note = new wxStaticText(this, wxID_ANY, _L("This site has no key or password to store. Sign in on its own page, with "
+                                                         "your password or an account it takes, such as Google or Apple. The "
+                                                         "sign-in is kept, so the app is signed in when it next starts."));
+    m_sign_in_note->Wrap(FromDIP(480));
+    body->Add(m_sign_in_note, 0, wxTOP, gap);
     body->Add(actions, 0, wxTOP, gap);
     sizer->Add(body, 1, wxEXPAND | wxALL, FromDIP(15));
 
@@ -279,6 +286,11 @@ ModelSiteAccountsDialog::ModelSiteAccountsDialog(wxWindow* parent, const std::st
             MessageDialog(this, restart_text(), _L("Model Site Accounts"), wxOK | wxICON_INFORMATION).ShowModal();
     });
     m_forget->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { forget(); });
+    // The page opens in the Models tab behind this dialog, which is in its way.
+    m_sign_in->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+        m_sign_in_site = selected();
+        EndModal(wxID_OK);
+    });
     again->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { ModelSiteLogins::instance().sign_in(selected()); });
     m_authorize->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
         save();
@@ -359,6 +371,9 @@ void ModelSiteAccountsDialog::show_site()
                            !secrets.has(name) ? wxString() :
                            row.hidden ? _L("Stored. Type a new one to change it.") : _L("Stored"));
     }
+    const bool session = can(LoginMethod::Session);
+    m_sign_in->Show(session);
+    m_sign_in_note->Show(session);
     m_redirect->Show(oauth);
     m_authorize->Show(oauth);
     m_save->Show(oauth || key || password);
