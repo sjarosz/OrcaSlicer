@@ -56,6 +56,7 @@
 #define TAB_ID_MULTI_DEVICE  "multi_device"
 #define TAB_ID_PROJECT       "project"
 #define TAB_ID_CALIBRATION   "calibration"
+#define TAB_ID_MODELS        "models"
 
 #define ENABEL_PRINT_ALL 0
 
@@ -89,6 +90,7 @@ class MultiMachinePage;
 class ProjectPanel;
 class CalibrationPanel;
 class PrinterWebView;
+class ModelSitesPanel;
 class FilamentGroupPopup;
 template <class Panel> class LazyPage;
 class Plater;
@@ -465,6 +467,8 @@ public:
     void        select_tab(wxPanel* panel);
     void        select_tab(const wxString& id = wxString());
     void        request_select_tab(const wxString& id);
+    // Shows the Models tab with a site's results for the words.
+    void        search_models(const std::string& site, const wxString& words);
     // post_init() needs the plater's canvas on screen to initialize OpenGL; this pass does not
     // build the settings page.
     void        select_prepare_for_gl_init();
@@ -569,6 +573,7 @@ public:
     LazyPage<CalibrationPanel>* m_calibration_page{ nullptr };
     LazyPage<WebViewPanel>* m_home_page { nullptr };
     LazyPage<PrinterWebView>* m_printer_view_page{nullptr};
+    LazyPage<ModelSitesPanel>* m_models_page{nullptr};
     std::unique_ptr<PluginPages> m_plugin_pages;
     wxLogWindow*          m_log_window { nullptr };
     // BBS
