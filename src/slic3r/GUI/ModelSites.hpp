@@ -43,6 +43,10 @@ struct ModelSite
     std::string verify_url, verify_body;
     // The same for the session of the site's own pages: asked from a page of `home` with its cookies.
     std::string session_url, session_body;
+    // The page the person signs in on for that session, with a password or another account the site takes.
+    // Empty: `home`. A site whose sign-in page has no address of its own is reached from `home` by the button
+    // or link with the text `login_button`, which the app presses for the person.
+    std::string login_url, login_button;
     // Hosts the site serves model files from, beside the host of `home`.
     std::vector<std::string> file_hosts;
 

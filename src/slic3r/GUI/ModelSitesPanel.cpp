@@ -204,6 +204,8 @@ ModelSitesPanel::ModelSitesPanel(wxWindow* parent) : wxPanel(parent)
     accounts->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
         ModelSiteAccountsDialog dialog(this, m_ids[std::max(0, m_site->GetSelection())]);
         dialog.ShowModal();
+        if (!dialog.sign_in_site().empty())
+            sign_in_on_site(dialog.sign_in_site());
     });
     ModelSiteLogins::instance().Bind(EVT_MODEL_SITE_LOGINS_CHANGED, &ModelSitesPanel::on_logins_changed, this);
     // The person may just have signed in on the page, or out: ask the site again, but not at every page.
@@ -213,7 +215,16 @@ ModelSitesPanel::ModelSitesPanel(wxWindow* parent) : wxPanel(parent)
         const std::string id     = m_ids[std::max(0, m_site->GetSelection())];
         const SiteLogin   login  = logins.login(id);
         const bool        asked  = login.method == LoginMethod::Session && login.state != SiteLogin::State::Pending;
-        if (asked && wxGetLocalTimeMillis() - m_session_asked > 60000) {
+        if (login.state == SiteLogin::State::SignedIn)
+            m_signing_in = false;
+        if (!m_press.empty()) {
+            // The page may still be putting its buttons up: look for a few seconds, and press once.
+            const std::string text = nlohmann::json(std::exchange(m_press, std::string())).dump();
+            m_browser->RunScriptAsync(from_u8("(function(){var n=0,t=setInterval(function(){var b=Array.prototype.find.call("
+                                              "document.querySelectorAll('button,a'),function(e){return e.textContent.trim()===" +
+                                              text + ";});if(b||++n>16)clearInterval(t);if(b)setTimeout(function(){b.click();},700);},500);})();"));
+        }
+        if (asked && wxGetLocalTimeMillis() - m_session_asked > (m_signing_in ? 3000 : 60000)) {
             m_session_asked = wxGetLocalTimeMillis();
             logins.sign_in(id);
         }
@@ -315,6 +326,18 @@ void ModelSitesPanel::search_selected()
         return;
     const wxString words = m_words->GetValue().Trim().Trim(false);
     m_browser->LoadURL(from_u8(words.empty() ? site->home : site->search + percent_encoded(words)));
+}
+
+void ModelSitesPanel::sign_in_on_site(const std::string& id)
+{
+    const auto       found = std::find(m_ids.begin(), m_ids.end(), id);
+    const ModelSite* site  = ModelSiteLogins::instance().sites().find(id);
+    if (found == m_ids.end() || site == nullptr)
+        return;
+    m_site->SetSelection(int(found - m_ids.begin()));
+    m_signing_in = true;
+    m_press      = site->login_url.empty() ? site->login_button : std::string();
+    m_browser->LoadURL(from_u8(site->login_url.empty() ? site->home : site->login_url));
 }
 
 void ModelSitesPanel::on_navigating(wxWebViewEvent& event)

@@ -67,5 +67,13 @@ key or password is never shown again: its field is empty, and what is typed ther
 The Models tab shows a dot per site under its search box: green signed in, red failed, amber signing in, grey
 no account. The dot's tooltip and the Accounts dialog say why.
 
+A site that signs in by its session has nothing to store. The Accounts dialog's "Sign In on the Site" closes
+the dialog and shows the site's sign-in page in the Models tab, where the person signs in as the site allows,
+with a password or with another account it takes. The page is the site's `login_url`; a site whose sign-in
+page has no address of its own (its address carries a ticket the home page makes) is reached by loading
+`home` and pressing the control with the text `login_button`. Until the site answers that the session is
+signed in, it is asked again after each page that loads. The web view keeps the session's cookies, so the
+check at the next launch finds the person signed in.
+
 The Models tab's own pages use the session of the web view. A token or key is checked and kept for the app's
 requests to the site's API; it does not sign the site's pages in.

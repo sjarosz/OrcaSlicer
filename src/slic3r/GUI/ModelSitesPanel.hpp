@@ -43,6 +43,8 @@ public:
 
 private:
     void search_selected();
+    // Shows the page the site signs people in on, and asks the site after each page until the sign-in is there.
+    void sign_in_on_site(const std::string& site);
     // Lists the sites of the app's ModelSiteLogins, which also has how the sign-in to each went.
     void fill_sites();
     void show_accounts();
@@ -75,6 +77,8 @@ private:
     std::vector<std::string> m_ids; // of the sites in m_site
     wxBoxSizer*              m_accounts{nullptr};
     wxLongLong               m_session_asked{0};
+    bool                     m_signing_in{false};
+    std::string              m_press; // the text of the sign-in button to press on the page that loads next
 
     wxChoice*     m_site{nullptr};
     wxSearchCtrl* m_words{nullptr};

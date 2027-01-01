@@ -44,6 +44,7 @@ std::vector<ModelSite> make_builtin_sites()
         site.search       = "https://www.printables.com/search/models?q=";
         site.session_url  = "https://api.printables.com/graphql/";
         site.session_body = R"({"query":"{ me { id } }"})";
+        site.login_button = "Login";
         sites.push_back(std::move(site));
     }
     {
@@ -54,6 +55,8 @@ std::vector<ModelSite> make_builtin_sites()
         site.search      = "https://makerworld.com/en/search/models?keyword=";
         site.session_url = "https://makerworld.com/api/v1/design-user-service/my/preference";
         site.file_hosts  = {"bblmw.com", "bambulab.com"};
+        // The address of its sign-in page carries a ticket the home page makes.
+        site.login_button = "Log In";
         sites.push_back(std::move(site));
     }
     {
@@ -138,7 +141,7 @@ std::string ModelSite::problem(const std::vector<ModelSite>& others) const
         return L("The site needs a name.");
     if (!is_https(home) || !is_https(search))
         return L("The home and search addresses must start with https://.");
-    for (const std::string* url : {&oauth_authorize_url, &oauth_token_url, &verify_url, &session_url})
+    for (const std::string* url : {&oauth_authorize_url, &oauth_token_url, &verify_url, &session_url, &login_url})
         if (!url->empty() && !is_https(*url))
             return L("Every address must start with https://.");
     if (oauth_authorize_url.empty() != oauth_token_url.empty())
@@ -170,6 +173,8 @@ nlohmann::json ModelSite::to_json() const
     put("verify_body", verify_body);
     put("session_url", session_url);
     put("session_body", session_body);
+    put("login_url", login_url);
+    put("login_button", login_button);
     if (password)
         json["password"] = true;
     if (!file_hosts.empty())
@@ -198,6 +203,8 @@ std::optional<ModelSite> ModelSite::from_json(const nlohmann::json& json)
     site.verify_body         = text("verify_body");
     site.session_url         = text("session_url");
     site.session_body        = text("session_body");
+    site.login_url           = text("login_url");
+    site.login_button        = text("login_button");
     const std::string style  = text("key_style");
     site.key_style = style == "bearer" ? KeyStyle::Bearer : style == "basic" ? KeyStyle::Basic : style == "header" ? KeyStyle::Header : KeyStyle::None;
     site.password  = json.value("password", nlohmann::json(false)) == true;
